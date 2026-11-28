@@ -5,25 +5,48 @@ import { cargarExcluidos, enLista } from "@/lib/excluidos";
 import { cargarFinanzas } from "@/lib/finanzas-server";
 import { estadoConfig, fmtFecha, fmtUsd, hace, nombrePlan, type FunilTrialAdmin, type ResumenAdmin } from "@/lib/admin";
 import { Dato, Seccion, Tabla, Titulo, Vacio } from "@/components/admin/ui";
+import ContactosTrial, { type ContactoTrial } from "@/components/admin/ContactosTrial";
 
-export default function AdminResumenPage() {
+type FunilPagina = { visitantes: number; checkout: number; contactos: number; compraron: number };
+
+const RANGOS = [7, 30, 90, 365];
+const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 1000) / 10}%` : "—");
+
+export default function AdminResumenPage(props: PageProps<"/admin">) {
   return (
     <Suspense fallback={<div className="h-96" />}>
-      <Resumen />
+      <Resumen searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Resumen() {
+async function Resumen({ searchParams }: { searchParams: Promise<{ d?: string | string[] }> }) {
+  const sp = await searchParams;
+  const crudo = Number(Array.isArray(sp.d) ? sp.d[0] : sp.d);
+  const dias = RANGOS.includes(crudo) ? crudo : 30;
   const supabase = await createClient();
   const L = enLista(await cargarExcluidos(supabase));
-  const [{ data: r }, { data: ultimas }, fin, { data: ft }] = await Promise.all([
+  const [{ data: r }, { data: ultimas }, fin, { data: ft }, { data: fp }, { data: contactosD }, { data: enviosUrgente }] = await Promise.all([
     supabase.rpc("admin_resumen"),
     supabase.from("subscriptions").select("email, plan, status, purchased_at, refunded_at").not("email", "in", L).order("purchased_at", { ascending: false }).limit(6),
     cargarFinanzas(supabase, null),
     // Funil de entrada por US$1 (requiere haber corrido supabase/funil-us1-metricas.sql; si no, queda null y no se muestra la sección).
     supabase.rpc("admin_funil_trial"),
+    // Funil de la página de ventas (requiere supabase/funil-us1-pagina.sql; si no, queda null y no se muestra).
+    supabase.rpc("admin_funil_trial_pagina", { p_days: dias }),
+    supabase
+      .from("leads")
+      .select("id, email, name, phone, created_at, checkout_at, converted_at, unsubscribed_at")
+      .not("checkout_at", "is", null)
+      .not("email", "in", L)
+      .order("checkout_at", { ascending: false })
+      .limit(300),
+    supabase.from("email_sends").select("lead_id, step").eq("sequence", "urgente"),
   ]);
+  const funilPagina = (fp ?? null) as FunilPagina | null;
+  const contactos = (contactosD ?? []) as ContactoTrial[];
+  const urgentePorLead = new Map<string, number[]>();
+  for (const e of enviosUrgente ?? []) urgentePorLead.set(e.lead_id, [...(urgentePorLead.get(e.lead_id) ?? []), e.step]);
   const res = (r ?? null) as ResumenAdmin | null;
   const funilTrial = (ft ?? null) as FunilTrialAdmin | null;
   if (!res) return <Vacio>No pudimos leer los números. Ejecutá de nuevo supabase/schema.sql en el SQL Editor y recargá.</Vacio>;
@@ -66,6 +89,29 @@ async function Resumen() {
         <Dato valor={res.reembolsos} etiqueta="Reembolsos" />
       </div>
 
+      {funilPagina ? (
+        <Seccion
+          titulo="Página de ventas (US$1)"
+          sub="De cuánta gente entra a la página a cuánta compra. El checkout cuenta a quien dejó sus datos y pasó al pago."
+        >
+          <div className="mb-4 flex w-fit gap-1 rounded-full border border-line p-1 text-sm">
+            {RANGOS.map((r) => (
+              <Link key={r} href={`/admin?d=${r}`} className={`rounded-full px-3.5 py-1.5 transition ${r === dias ? "bg-white/10 font-medium text-ink" : "text-muted hover:text-ink"}`}>
+                {r === 365 ? "1 año" : `${r} días`}
+              </Link>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Dato valor={funilPagina.visitantes} etiqueta="Llegaron a la página" nota="Visitantes únicos de /ventas" />
+            <Dato valor={funilPagina.checkout} etiqueta="Llegaron al checkout" nota={`${pct(funilPagina.checkout, funilPagina.visitantes)} de los que entraron`} />
+            <Dato valor={funilPagina.compraron} etiqueta="Compraron" nota={`${pct(funilPagina.compraron, funilPagina.checkout)} de los que llegaron al checkout`} />
+            <Dato valor={Math.max(0, funilPagina.contactos - funilPagina.compraron)} etiqueta="Dejaron datos y no compraron" nota="Para escribirles abajo" />
+          </div>
+        </Seccion>
+      ) : (
+        <Vacio>Para ver el funil de la página, corré supabase/funil-us1-pagina.sql en el SQL Editor de Supabase.</Vacio>
+      )}
+
       {funilTrial && (
         <Seccion
           titulo="Funil de entrada (US$1)"
@@ -80,6 +126,8 @@ async function Resumen() {
           </div>
         </Seccion>
       )}
+
+      <ContactosTrial contactos={contactos} urgentePorLead={urgentePorLead} />
 
       <div className="grid gap-12 lg:grid-cols-2">
         <Seccion titulo="Actividad reciente" sub="Últimas clases abiertas por los alumnos">
