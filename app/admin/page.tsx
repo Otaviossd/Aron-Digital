@@ -20,10 +20,17 @@ export default function AdminResumenPage(props: PageProps<"/admin">) {
   );
 }
 
-async function Resumen({ searchParams }: { searchParams: Promise<{ d?: string | string[] }> }) {
+const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/;
+const unoSp = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+async function Resumen({ searchParams }: { searchParams: Promise<{ d?: string | string[]; desde?: string | string[]; hasta?: string | string[] }> }) {
   const sp = await searchParams;
-  const crudo = Number(Array.isArray(sp.d) ? sp.d[0] : sp.d);
+  const crudo = Number(unoSp(sp.d));
   const dias = RANGOS.includes(crudo) ? crudo : 30;
+  const desde = unoSp(sp.desde);
+  const hasta = unoSp(sp.hasta);
+  // Rango propio: solo si las dos fechas son válidas y "desde" no es posterior a "hasta".
+  const rangoPropio = FECHA_RE.test(desde) && FECHA_RE.test(hasta) && desde <= hasta;
   const supabase = await createClient();
   const L = enLista(await cargarExcluidos(supabase));
   const [{ data: r }, { data: ultimas }, fin, { data: ft }, { data: fp }, { data: contactosD }, { data: enviosUrgente }] = await Promise.all([
@@ -33,7 +40,7 @@ async function Resumen({ searchParams }: { searchParams: Promise<{ d?: string | 
     // Funil de entrada por US$1 (requiere haber corrido supabase/funil-us1-metricas.sql; si no, queda null y no se muestra la sección).
     supabase.rpc("admin_funil_trial"),
     // Funil de la página de ventas (requiere supabase/funil-us1-pagina.sql; si no, queda null y no se muestra).
-    supabase.rpc("admin_funil_trial_pagina", { p_days: dias }),
+    rangoPropio ? supabase.rpc("admin_funil_trial_pagina", { p_desde: desde, p_hasta: hasta }) : supabase.rpc("admin_funil_trial_pagina", { p_days: dias }),
     supabase
       .from("leads")
       .select("id, email, name, phone, created_at, checkout_at, converted_at, unsubscribed_at")
@@ -94,12 +101,21 @@ async function Resumen({ searchParams }: { searchParams: Promise<{ d?: string | 
           titulo="Página de ventas (US$1)"
           sub="De cuánta gente entra a la página a cuánta compra. El checkout cuenta a quien dejó sus datos y pasó al pago."
         >
-          <div className="mb-4 flex w-fit gap-1 rounded-full border border-line p-1 text-sm">
-            {RANGOS.map((r) => (
-              <Link key={r} href={`/admin?d=${r}`} className={`rounded-full px-3.5 py-1.5 transition ${r === dias ? "bg-white/10 font-medium text-ink" : "text-muted hover:text-ink"}`}>
-                {r === 365 ? "1 año" : `${r} días`}
-              </Link>
-            ))}
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <div className="flex w-fit gap-1 rounded-full border border-line p-1 text-sm">
+              {RANGOS.map((r) => (
+                <Link key={r} href={`/admin?d=${r}`} className={`rounded-full px-3.5 py-1.5 transition ${!rangoPropio && r === dias ? "bg-white/10 font-medium text-ink" : "text-muted hover:text-ink"}`}>
+                  {r === 365 ? "1 año" : `${r} días`}
+                </Link>
+              ))}
+            </div>
+            <form action="/admin" className={`flex flex-wrap items-center gap-2 rounded-full border p-1 pl-4 text-sm ${rangoPropio ? "border-white/30 bg-white/[0.06]" : "border-line"}`}>
+              <label className="text-muted" htmlFor="f-desde">Desde</label>
+              <input id="f-desde" type="date" name="desde" required defaultValue={rangoPropio ? desde : ""} className="rounded-lg border border-line bg-transparent px-2 py-1 text-ink [color-scheme:dark]" />
+              <label className="text-muted" htmlFor="f-hasta">hasta</label>
+              <input id="f-hasta" type="date" name="hasta" required defaultValue={rangoPropio ? hasta : ""} className="rounded-lg border border-line bg-transparent px-2 py-1 text-ink [color-scheme:dark]" />
+              <button className="rounded-full bg-white/10 px-3.5 py-1.5 font-medium text-ink transition hover:bg-white/15">Filtrar</button>
+            </form>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Dato valor={funilPagina.visitantes} etiqueta="Llegaron a la página" nota="Visitantes únicos de /ventas" />
