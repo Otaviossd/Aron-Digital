@@ -113,7 +113,7 @@ export default function VentasPage() {
         </nav>
 
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-16 pt-6 lg:grid-cols-[1.05fr_.95fr] lg:pb-24 lg:pt-10">
-          <div className="hero-in cristal relative overflow-hidden rounded-3xl p-7 sm:p-10" style={{ ["--d" as string]: "80ms" }}>
+          <div className="hero-in cristal relative order-2 overflow-hidden rounded-3xl p-7 sm:p-10 lg:order-1" style={{ ["--d" as string]: "80ms" }}>
             <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
             <p className="hero-in mb-5 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent" style={{ ["--d" as string]: "200ms" }}>
               <span className="relative flex h-2 w-2">
@@ -148,7 +148,7 @@ export default function VentasPage() {
             </ul>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+          <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
             <div aria-hidden="true" className="respirar absolute left-1/2 top-[42%] h-[34rem] w-[34rem] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(57,255,126,.5),rgba(57,255,126,.2)_45%,rgba(57,255,126,.06)_72%,transparent)]" />
             <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute left-1/2 top-[40%] hidden h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 overflow-visible sm:block">
               <circle cx="50" cy="50" r="49.6" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="0.25" />
