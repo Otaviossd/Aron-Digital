@@ -42,8 +42,9 @@ export async function guardarAlumno(formData: FormData) {
   const email = texto(formData, "email").toLowerCase() || null;
   const notes = texto(formData, "notes") || null;
   const activo = formData.get("activo") === "on";
+  const turma_id = texto(formData, "turma_id") || null;
 
-  const fila = { name, phone, email, plan_valor, dia_vencimento, activo, notes, updated_at: new Date().toISOString() };
+  const fila = { name, phone, email, plan_valor, dia_vencimento, activo, notes, turma_id, updated_at: new Date().toISOString() };
 
   const { error } = id ? await supabase.from("academia_alumnos").update(fila).eq("id", id) : await supabase.from("academia_alumnos").insert(fila);
   if (error) throw new Error(error.message);
@@ -78,6 +79,32 @@ export async function marcarPago(cobroId: string, formData: FormData) {
 export async function desmarcarPago(cobroId: string, _formData: FormData) {
   const supabase = await exigirAdmin();
   const { error } = await supabase.from("academia_cobros").update({ pagado_at: null, pago_metodo: null }).eq("id", cobroId);
+  if (error) throw new Error(error.message);
+  refrescar();
+}
+
+export async function guardarTurma(formData: FormData) {
+  const supabase = await exigirAdmin();
+  const id = texto(formData, "id") || null;
+
+  const nome = texto(formData, "nome");
+  if (!nome) throw new Error("Falta el nombre de la turma");
+
+  const data_inicio = texto(formData, "data_inicio") || null;
+  const notes = texto(formData, "notes") || null;
+  const activo = formData.get("activo") === "on";
+
+  const fila = { nome, data_inicio, notes, activo };
+
+  const { error } = id ? await supabase.from("academia_turmas").update(fila).eq("id", id) : await supabase.from("academia_turmas").insert(fila);
+  if (error) throw new Error(error.message);
+
+  refrescar();
+}
+
+export async function cambiarActivoTurma(id: string, activo: boolean, _formData: FormData) {
+  const supabase = await exigirAdmin();
+  const { error } = await supabase.from("academia_turmas").update({ activo }).eq("id", id);
   if (error) throw new Error(error.message);
   refrescar();
 }
