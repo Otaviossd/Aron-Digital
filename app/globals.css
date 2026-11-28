@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource/anton";
 
 :root {
   --bg: #07090a;
@@ -11,6 +12,11 @@
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.18);
   --accent: #39ff7e;
+  /* Tarjetas "papel" claras, para cortar el verde-sobre-negro en páginas largas (ventas US$1). */
+  --paper: #eef1ec;
+  --paper-2: #e2e6de;
+  --ink-paper: #0c0f0d;
+  --muted-paper: rgba(12, 15, 13, 0.62);
 }
 
 @theme inline {
@@ -23,7 +29,21 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink-paper: var(--ink-paper);
+  --color-muted-paper: var(--muted-paper);
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Anton", "Arial Narrow", sans-serif;
+}
+
+/* Titulares grandes y de impacto (solo para encabezados puntuales, no para cuerpo de texto). */
+.fuente-display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.96;
+  font-weight: 400;
 }
 
 html {

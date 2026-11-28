@@ -7,6 +7,7 @@ import Aparece from "@/components/Aparece";
 import BarraMovil from "@/components/BarraMovil";
 import VideoHero from "@/components/ventas/VideoHero";
 import Recorrido, { type Escena } from "@/components/ventas/Recorrido";
+import Contador from "@/components/ventas/Contador";
 import { BRAND, DIAS_UPGRADE_TRIAL, PRECOS } from "@/lib/config";
 import { FOTOS } from "@/lib/fotos";
 import { ui } from "@/lib/ui";
@@ -18,6 +19,12 @@ export const metadata: Metadata = {
 
 const CINTA = ["Acceso inmediato", "Probá el curso por dentro", "Desde el celular", "Sin mensualidades", "Pasá al curso completo cuando quieras"];
 
+const PROBLEMAS = [
+  "Mirás tutoriales sueltos en YouTube y cada uno te enseña algo distinto, sin una base real detrás.",
+  "Un corte te sale bien una vez, pero no podés repetirlo con seguridad ni explicar por qué funcionó.",
+  "Sentís que estás estancado: los mismos cortes, los mismos precios, los mismos clientes de siempre.",
+];
+
 const ESCENAS: Escena[] = [
   { id: "inicio", titulo: "Tu inicio", texto: "Entrás y ves tu progreso, las clases en vivo, la comunidad y tu certificado, a un toque." },
   { id: "modulos", titulo: "Módulos y bonos", texto: "Así se ve el curso ordenado por módulos — con el Módulo 1 y el arranque del Módulo 2 ya abiertos para vos.", dimsD: [1800, 1265] },
@@ -25,9 +32,18 @@ const ESCENAS: Escena[] = [
 ];
 
 const INCLUYE = [
-  { t: "Entrás a la plataforma", d: "Mirás el curso por tu cuenta, desde adentro, antes de decidir si vas por el acceso completo." },
-  { t: "Ves el método de Aaron", d: "Clases reales, paso a paso, tal como las ve cualquier alumno del curso." },
-  { t: "Acceso inmediato", d: "Pagás y te llega el acceso por email al instante. Entrás desde el celular, la tablet o la computadora." },
+  "El Módulo 1 completo: fundamentos de la barbería, de cero",
+  "El arranque del Módulo 2, con clases reales filmadas paso a paso",
+  "Acceso inmediato por email, apenas se acredita el pago",
+  `${DIAS_UPGRADE_TRIAL} días para pasar al curso completo al precio de lanzamiento`,
+  "Lo ves desde el celular, la tablet o la computadora, cuando quieras",
+];
+
+const NUMEROS = [
+  { valor: 2500, prefijo: "+", sufijo: "", t: "barberos formados" },
+  { valor: 6, prefijo: "", sufijo: " países", t: "con cursos presenciales" },
+  { valor: 5, prefijo: "", sufijo: " cortes", t: "completos en el curso" },
+  { valor: 1, prefijo: "", sufijo: " pago", t: "para probarlo, hoy" },
 ];
 
 const PREGUNTAS = [
@@ -36,6 +52,32 @@ const PREGUNTAS = [
   { q: "¿Y si quiero el curso completo?", r: `Tenés ${DIAS_UPGRADE_TRIAL} días desde que entrás para pasar al acceso vitalicio completo al precio de lanzamiento, con todos los bonos. Lo ves directo desde adentro de la plataforma.` },
   { q: "¿Es un pago único?", r: "Sí. No hay mensualidades ni renovaciones automáticas." },
 ];
+
+// Rótulo de sección numerado: una raya corta + "N · TEXTO". Variante oscura (fondo negro) o clara
+// (sobre las tarjetas "papel"), para que el contraste siga siendo legible en los dos casos.
+function Eyebrow({ n, children, claro = false }: { n: number; children: string; claro?: boolean }) {
+  return (
+    <p className={`mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] ${claro ? "text-ink-paper/60" : "text-muted"}`}>
+      <span className={`h-px w-8 ${claro ? "bg-ink-paper/40" : "bg-accent"}`} />
+      {String(n).padStart(2, "0")} · {children}
+    </p>
+  );
+}
+
+const Check = ({ claro = false }: { claro?: boolean }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className={`mt-0.5 h-5 w-5 shrink-0 ${claro ? "text-ink-paper" : "text-accent"}`}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
 
 export default function VentasPage() {
   return (
@@ -80,7 +122,7 @@ export default function VentasPage() {
               </span>
               Probalo vos mismo · solo US${PRECOS.trial.valor}
             </p>
-            <h1 className="hero-in text-[clamp(2.1rem,4.8vw,3.6rem)] font-semibold leading-[1.04] tracking-[-0.03em]" style={{ ["--d" as string]: "280ms" }}>
+            <h1 className="hero-in fuente-display text-[clamp(2.4rem,6.5vw,4.6rem)]" style={{ ["--d" as string]: "280ms" }}>
               Experimentá el curso <span className="texto-luz">por US${PRECOS.trial.valor}.</span>
             </h1>
             <p className="hero-in mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg" style={{ ["--d" as string]: "380ms" }}>
@@ -129,7 +171,7 @@ export default function VentasPage() {
               style={{ ["--d" as string]: "160ms" }}
             >
               <span className="text-[10px] font-bold uppercase tracking-wider">Entrá por</span>
-              <span className="text-4xl font-black leading-none tracking-tight sm:text-5xl">US${PRECOS.trial.valor}</span>
+              <span className="fuente-display text-4xl leading-none sm:text-5xl">US${PRECOS.trial.valor}</span>
             </a>
           </div>
         </div>
@@ -147,11 +189,28 @@ export default function VentasPage() {
         </div>
       </div>
 
+      {/* El problema (agitación), antes de mostrar la plataforma */}
+      <section className="mx-auto max-w-4xl px-6 pt-24">
+        <Aparece>
+          <Eyebrow n={1}>El problema</Eyebrow>
+          <h2 className="fuente-display text-[clamp(1.9rem,5vw,3.2rem)]">
+            Aprendiste solo, a los golpes — <span className="texto-luz">y sabés que podrías cobrar más.</span>
+          </h2>
+        </Aparece>
+        <div className="mt-10 grid gap-4 sm:grid-cols-3">
+          {PROBLEMAS.map((p, i) => (
+            <Aparece key={p} retraso={i * 80}>
+              <div className="cristal h-full rounded-2xl p-5 text-sm leading-relaxed text-muted">{p}</div>
+            </Aparece>
+          ))}
+        </div>
+      </section>
+
       {/* El curso por dentro: capturas reales de la plataforma */}
       <section id="por-dentro" className="relative mx-auto max-w-6xl scroll-mt-8 px-6 pt-24">
         <Aparece>
-          <p className="mb-3 text-sm font-medium text-accent">El curso por dentro</p>
-          <h2 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+          <Eyebrow n={2}>El curso por dentro</Eyebrow>
+          <h2 className="fuente-display max-w-2xl text-[clamp(1.9rem,5vw,3.2rem)]">
             Así se ve la plataforma, <span className="texto-luz">desde tu lugar de alumno.</span>
           </h2>
           <p className="mt-4 max-w-xl leading-relaxed text-muted">Son pantallas reales del curso, en la computadora y en el celular. Tocá cada una para verla.</p>
@@ -161,22 +220,75 @@ export default function VentasPage() {
         </Aparece>
       </section>
 
-      {/* Qué incluye el US$1 */}
+      {/* Qué te llevás: tarjeta clara, para cortar el negro-y-verde corrido */}
       <section className="mx-auto max-w-6xl px-6 py-24">
         <Aparece>
-          <h2 className="max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">Qué te llevás por US${PRECOS.trial.valor}</h2>
-        </Aparece>
-        <div className="mt-12 grid gap-4 sm:grid-cols-3">
-          {INCLUYE.map((i, n) => (
-            <Aparece key={i.t} retraso={n * 70}>
-              <div className="h-full rounded-2xl border border-accent/20 bg-gradient-to-b from-accent/[0.08] to-transparent p-6">
-                <p className="mb-5 text-4xl font-semibold tracking-tight text-accent/90">0{n + 1}</p>
-                <h3 className="text-lg font-medium tracking-tight">{i.t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{i.d}</p>
+          <div className="relative overflow-hidden rounded-3xl bg-paper px-6 py-10 text-ink-paper sm:px-12 sm:py-14">
+            <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent/15 blur-[90px]" />
+            <div className="relative grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+              <div>
+                <Eyebrow n={3} claro>
+                  Qué te llevás
+                </Eyebrow>
+                <h2 className="fuente-display text-[clamp(2rem,5vw,3rem)]">
+                  Por US${PRECOS.trial.valor}, <span style={{ color: "#1a7a3e" }}>entrás de verdad.</span>
+                </h2>
+                <p className="mt-4 max-w-md leading-relaxed text-muted-paper">
+                  No es una demo ni un video de muestra: es la misma plataforma que usan los alumnos del curso completo.
+                </p>
               </div>
-            </Aparece>
-          ))}
+              <ul className="space-y-4">
+                {INCLUYE.map((i) => (
+                  <li key={i} className="flex items-start gap-3 rounded-xl border border-ink-paper/10 bg-white/50 p-4 text-sm leading-relaxed sm:text-base">
+                    <Check claro />
+                    {i}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Aparece>
+      </section>
+
+      {/* Números: tipografía grande, para romper el monocromo verde con blanco/negro de peso */}
+      <section className="relative overflow-hidden border-y border-white/10 bg-surface">
+        <div aria-hidden="true" className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: `url(${FOTOS.espalda})`, backgroundSize: "cover", backgroundPosition: "center" }} />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-bg via-bg/90 to-bg" />
+        <div className="relative mx-auto max-w-6xl px-6 py-20">
+          <Aparece>
+            <Eyebrow n={4}>Por qué con Aaron</Eyebrow>
+          </Aparece>
+          <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+            {NUMEROS.map((x, i) => (
+              <Aparece key={x.t} retraso={i * 80}>
+                <p className="fuente-display text-[clamp(2.4rem,6vw,4rem)] text-ink">
+                  <Contador valor={x.valor} prefijo={x.prefijo} sufijo={x.sufijo} />
+                </p>
+                <p className="mt-1 text-sm text-muted">{x.t}</p>
+              </Aparece>
+            ))}
+          </div>
         </div>
+      </section>
+
+      {/* Quién es Aaron: segunda tarjeta clara, con foto real */}
+      <section className="mx-auto max-w-6xl px-6 py-24">
+        <Aparece>
+          <div className="grid items-center gap-0 overflow-hidden rounded-3xl bg-paper md:grid-cols-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={FOTOS.clase} alt="Aaron dando una clase" width={912} height={1024} loading="lazy" className="h-full w-full object-cover object-[center_20%] md:aspect-[4/5]" />
+            <div className="p-8 text-ink-paper sm:p-12">
+              <Eyebrow n={5} claro>
+                Quién es Aaron
+              </Eyebrow>
+              <h2 className="fuente-display text-[clamp(1.9rem,4.5vw,2.8rem)]">Un barbero que enseña lo que hace todos los días.</h2>
+              <p className="mt-5 max-w-md leading-relaxed text-muted-paper">
+                Aaron Dalla Rosa es barbero y educador internacional. Más de 2.500 barberos pasaron por sus clases en 6 países, y ahora ese mismo método está en esta plataforma: clases en video, clases en
+                vivo y una comunidad de barberos.
+              </p>
+            </div>
+          </div>
+        </Aparece>
       </section>
 
       {/* Oferta */}
@@ -190,7 +302,8 @@ export default function VentasPage() {
         </div>
         <div className="mx-auto max-w-xl px-6 py-24">
           <Aparece>
-            <h2 className="mb-3 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
+            <Eyebrow n={6}>Tu entrada</Eyebrow>
+            <h2 className="fuente-display mb-3 text-center text-[clamp(1.9rem,5vw,3rem)]">
               Entrá hoy por <span className="texto-luz">US${PRECOS.trial.valor}.</span>
             </h2>
             <p className="mb-10 text-center text-sm text-muted">Sin vueltas: pagás US${PRECOS.trial.valor} y entrás ya a probar el curso por tu cuenta.</p>
@@ -204,7 +317,8 @@ export default function VentasPage() {
       {/* Preguntas */}
       <section className="mx-auto max-w-3xl px-6 pb-24 pt-8">
         <Aparece>
-          <h2 className="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">Preguntas frecuentes</h2>
+          <Eyebrow n={7}>Tus dudas</Eyebrow>
+          <h2 className="fuente-display mb-8 text-[clamp(1.9rem,5vw,3rem)]">Preguntas frecuentes</h2>
         </Aparece>
         <div className="space-y-3">
           {PREGUNTAS.map((p) => (
@@ -224,7 +338,7 @@ export default function VentasPage() {
         <Aparece>
           <div className="cristal relative overflow-hidden rounded-3xl px-6 py-14 text-center sm:px-12">
             <div aria-hidden="true" className="respirar absolute left-1/2 top-0 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/30 blur-[100px]" />
-            <h2 className="relative mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="fuente-display relative mx-auto max-w-2xl text-[clamp(1.9rem,5vw,3rem)]">
               Mirá el curso por dentro, <span className="texto-luz">hoy mismo.</span>
             </h2>
             <p className="relative mx-auto mt-4 max-w-md text-muted">Experimentá el curso por US${PRECOS.trial.valor}. Acceso inmediato por email.</p>
