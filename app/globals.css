@@ -17,19 +17,30 @@
   --paper-2: #e2e6de;
   --ink-paper: #0c0f0d;
   --muted-paper: rgba(12, 15, 13, 0.62);
-  /* Panel de la Academia (/panel): sistema de gestión con fondo blanco, separado del resto del sitio
-     (que queda oscuro/neón). Paleta propia para no heredar --bg/--ink/--accent del sitio público. */
-  --panel-bg: #ffffff;
-  --panel-surface: #f6f7f4;
-  --panel-ink: #11140f;
-  --panel-muted: rgba(17, 20, 15, 0.58);
-  --panel-faint: rgba(17, 20, 15, 0.38);
-  --panel-line: rgba(17, 20, 15, 0.1);
-  --panel-line-strong: rgba(17, 20, 15, 0.18);
-  --panel-accent: #1a7a3e;
-  --panel-accent-soft: rgba(26, 122, 62, 0.1);
+  /* Panel de la Academia (/panel): sistema de gestión, separado del resto del sitio (que es negro/verde).
+     Barra lateral oscura + área de trabajo clara, acento rojo (como la referencia del cliente). */
+  --panel-bg: #f3f3f4;
+  --panel-card: #ffffff;
+  --panel-surface: #f7f7f8;
+  --panel-ink: #18181b;
+  --panel-muted: #5b5b63;
+  --panel-faint: #9b9ba3;
+  --panel-line: #ebebee;
+  --panel-line-strong: #dcdce1;
+  --panel-accent: #e5383b;
+  --panel-accent-hover: #cc2f32;
+  --panel-accent-soft: #fdeceb;
+  --panel-ok: #15803d;
+  --panel-ok-soft: #e7f6ec;
   --panel-warn: #b45309;
-  --panel-warn-soft: rgba(180, 83, 9, 0.1);
+  --panel-warn-soft: #fdf1e1;
+  --panel-info: #6d28d9;
+  --panel-info-soft: #f1ebfd;
+  --panel-side: #1b1b1e;
+  --panel-side-2: #26262a;
+  --panel-side-ink: #f4f4f5;
+  --panel-side-muted: #a3a3ab;
+  --panel-side-line: rgba(255, 255, 255, 0.08);
 }
 
 @theme inline {
@@ -47,6 +58,7 @@
   --color-ink-paper: var(--ink-paper);
   --color-muted-paper: var(--muted-paper);
   --color-panel-bg: var(--panel-bg);
+  --color-panel-card: var(--panel-card);
   --color-panel-surface: var(--panel-surface);
   --color-panel-ink: var(--panel-ink);
   --color-panel-muted: var(--panel-muted);
@@ -54,9 +66,19 @@
   --color-panel-line: var(--panel-line);
   --color-panel-line-strong: var(--panel-line-strong);
   --color-panel-accent: var(--panel-accent);
+  --color-panel-accent-hover: var(--panel-accent-hover);
   --color-panel-accent-soft: var(--panel-accent-soft);
+  --color-panel-ok: var(--panel-ok);
+  --color-panel-ok-soft: var(--panel-ok-soft);
   --color-panel-warn: var(--panel-warn);
   --color-panel-warn-soft: var(--panel-warn-soft);
+  --color-panel-info: var(--panel-info);
+  --color-panel-info-soft: var(--panel-info-soft);
+  --color-panel-side: var(--panel-side);
+  --color-panel-side-2: var(--panel-side-2);
+  --color-panel-side-ink: var(--panel-side-ink);
+  --color-panel-side-muted: var(--panel-side-muted);
+  --color-panel-side-line: var(--panel-side-line);
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Anton", "Arial Narrow", sans-serif;
 }
@@ -104,6 +126,17 @@ body {
 :focus-visible {
   outline: 2px solid rgba(57, 255, 126, 0.7);
   outline-offset: 2px;
+}
+
+/* Panel (/panel): foco y selección con el acento rojo; los campos ya tienen su propio anillo. */
+.panel-raiz :focus-visible {
+  outline-color: rgba(229, 56, 59, 0.55);
+}
+.panel-raiz :is(input, select, textarea):focus-visible {
+  outline: none;
+}
+.panel-raiz ::selection {
+  background: rgba(229, 56, 59, 0.18);
 }
 
 /* ---------- Efectos de luz y movimiento ---------- */

@@ -1,118 +1,175 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Icono, { type NombreIcono } from "./Icono";
 
-const iconos: Record<string, string> = {
-  resumen: "M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6v-9h-6v9zm0-16v5h6V4h-6z",
-  academia: "M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z",
-  financeiro: "M12 2v20M8 6h6.5a2.5 2.5 0 1 1 0 5H9.5a2.5 2.5 0 1 0 0 5H16",
-  curso: "M4 5h16v14H4V5zm0 5h16M9 5v14",
-  eventos: "M8 2v4M16 2v4M3 9h18M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
-  admin: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
-  salir: "M10 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5M16 17l5-5-5-5M21 12H9",
-};
+type Item = { href: string; label: string; icono: NombreIcono; soloAdmin?: boolean; externo?: boolean };
+type Grupo = { id: string; label: string; icono: NombreIcono; href?: string; hijos?: Item[] };
 
-const grupos: { titulo: string; items: { href: string; label: string; icono: string }[] }[] = [
-  { titulo: "", items: [{ href: "/panel", label: "Resumen", icono: "resumen" }] },
+export const NAV: Grupo[] = [
+  { id: "inicio", label: "Visión general", icono: "inicio", href: "/panel" },
   {
-    titulo: "Academia presencial",
-    items: [
-      { href: "/panel/academia", label: "Alumnos y turmas", icono: "academia" },
-      { href: "/panel/academia/financeiro", label: "Financiero", icono: "financeiro" },
+    id: "academia",
+    label: "Academia presencial",
+    icono: "alumnos",
+    hijos: [
+      { href: "/panel/academia", label: "Alumnos", icono: "alumnos" },
+      { href: "/panel/academia/grupos", label: "Grupos", icono: "grupos" },
+      { href: "/panel/academia/financiero", label: "Cobros y finanzas", icono: "financiero" },
     ],
   },
-  { titulo: "Curso digital", items: [{ href: "/panel/curso-digital", label: "Resumen y accesos", icono: "curso" }] },
-  { titulo: "Clase gratis", items: [{ href: "/panel/eventos", label: "Inscritos y embudo", icono: "eventos" }] },
+  {
+    id: "captacion",
+    label: "Captación",
+    icono: "captacion",
+    hijos: [{ href: "/panel/captacion", label: "Clase gratis 20/12", icono: "calendario" }],
+  },
+  {
+    id: "online",
+    label: "Curso online",
+    icono: "online",
+    hijos: [
+      { href: "/panel/curso-online", label: "Resumen y ventas", icono: "tendencia" },
+      { href: "/admin", label: "Admin del curso", icono: "externo", soloAdmin: true, externo: true },
+    ],
+  },
 ];
 
-function Icono({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
-export default function PanelSidebar({ brand, email, esAdminCompleto }: { brand: string; email: string; esAdminCompleto: boolean }) {
+export default function PanelSidebar({ email, rolEtiqueta, esAdminCompleto }: { email: string; rolEtiqueta: string; esAdminCompleto: boolean }) {
   const pathname = usePathname();
   const casilla = useRef<HTMLInputElement>(null);
-  const cerrar = () => {
+  const buscador = useRef<HTMLInputElement>(null);
+  const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
+
+  const cerrarMenu = () => {
     if (casilla.current) casilla.current.checked = false;
   };
-  useEffect(cerrar, [pathname]);
+  useEffect(cerrarMenu, [pathname]);
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cerrarMenu();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (window.innerWidth < 1024 && casilla.current) casilla.current.checked = true;
+        buscador.current?.focus();
+      }
+    };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, []);
-  // Match exacto: con rutas hermanas que comparten prefijo (/panel/academia y
-  // /panel/academia/financeiro) un startsWith marcaría las dos como activas a la vez.
-  const activo = (href: string) => pathname === href;
+
+  const inicial = (email[0] ?? "?").toUpperCase();
 
   const contenido = (
-    <div className="flex h-full flex-col">
-      <div className="px-6 pb-6 pt-7">
-        <p className="text-sm font-semibold tracking-tight text-panel-ink">{brand}</p>
-        <p className="mt-1 text-xs text-panel-accent">Panel de la Academia</p>
-        <p className="mt-6 truncate text-xs text-panel-faint">{email}</p>
+    <div className="flex h-full flex-col bg-panel-side text-panel-side-ink">
+      <div className="flex items-center gap-3 px-5 pb-5 pt-6">
+        <span className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl bg-white text-black">
+          <span className="text-[13px] font-black leading-none tracking-[-0.06em]">LNO</span>
+          <span className="mt-[2px] text-[7.5px] font-bold leading-none tracking-tight">panel</span>
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-[14px] font-semibold tracking-tight">La Nueva Ola</p>
+          <p className="truncate text-[12px] text-panel-side-muted">Academy · Panel</p>
+        </div>
       </div>
 
-      <nav className="flex-1 space-y-3 overflow-y-auto px-3">
-        {grupos.map((g) => (
-          <div key={g.titulo || "raiz"}>
-            {g.titulo && <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-panel-faint">{g.titulo}</p>}
-            <div className="space-y-0.5">
-              {g.items.map((it) => (
-                <Link
-                  key={it.href}
-                  href={it.href}
-                  onClick={() => cerrar()}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-                    activo(it.href) ? "bg-panel-surface font-medium text-panel-ink" : "text-panel-muted hover:bg-panel-surface hover:text-panel-ink"
-                  }`}
-                >
-                  <Icono d={iconos[it.icono]} /> {it.label}
-                </Link>
-              ))}
+      <form action="/panel/buscar" className="px-4 pb-4">
+        <label className="relative block">
+          <span className="sr-only">Buscar</span>
+          <Icono n="buscar" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-panel-side-muted" />
+          <input
+            ref={buscador}
+            name="q"
+            placeholder="Buscar persona..."
+            className="h-10 w-full rounded-xl border border-panel-side-line bg-panel-side-2 pl-9 pr-12 text-[13px] text-panel-side-ink outline-none transition placeholder:text-panel-side-muted focus:border-white/25"
+          />
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-panel-side-line bg-panel-side px-1.5 py-0.5 font-sans text-[10.5px] text-panel-side-muted">
+            ⌘K
+          </kbd>
+        </label>
+      </form>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4" aria-label="Secciones del panel">
+        {NAV.map((g) => {
+          if (g.href) {
+            const activo = pathname === g.href;
+            return (
+              <Link
+                key={g.id}
+                href={g.href}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                  activo ? "bg-white/10 text-white" : "text-panel-side-ink/85 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                <Icono n={g.icono} /> {g.label}
+              </Link>
+            );
+          }
+          const hijos = (g.hijos ?? []).filter((h) => !h.soloAdmin || esAdminCompleto);
+          const abierto = !cerrados[g.id];
+          const contieneActivo = hijos.some((h) => h.href === pathname);
+          return (
+            <div key={g.id}>
+              <button
+                type="button"
+                onClick={() => setCerrados((c) => ({ ...c, [g.id]: abierto }))}
+                aria-expanded={abierto}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-medium transition hover:bg-white/5 ${
+                  contieneActivo ? "text-white" : "text-panel-side-ink/85"
+                }`}
+              >
+                <Icono n={g.icono} />
+                <span className="flex-1">{g.label}</span>
+                <Icono n="abajo" className={`h-4 w-4 text-panel-side-muted transition-transform ${abierto ? "" : "-rotate-90"}`} />
+              </button>
+              {abierto && (
+                <div className="relative ml-[21px] mt-0.5 space-y-0.5 border-l border-panel-side-line pl-3">
+                  {hijos.map((h) => {
+                    const activo = pathname === h.href;
+                    const clase = `relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition before:absolute before:-left-3 before:top-1/2 before:h-px before:w-2.5 before:bg-panel-side-line ${
+                      activo ? "bg-white/10 font-medium text-white" : "text-panel-side-muted hover:bg-white/5 hover:text-white"
+                    }`;
+                    return h.externo ? (
+                      <a key={h.href} href={h.href} className={clase}>
+                        <Icono n={h.icono} className="h-4 w-4" /> {h.label}
+                      </a>
+                    ) : (
+                      <Link key={h.href} href={h.href} className={clase}>
+                        <Icono n={h.icono} className="h-4 w-4" /> {h.label}
+                        {activo && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-panel-accent" aria-hidden="true" />}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
-        {esAdminCompleto && (
-          <>
-            <div className="my-3 h-px bg-panel-line" />
-            <Link href="/admin" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-panel-muted transition hover:bg-panel-surface hover:text-panel-ink">
-              <Icono d={iconos.admin} /> Admin completo (curso digital)
-            </Link>
-          </>
-        )}
+          );
+        })}
       </nav>
 
-      <form action="/auth/sair" method="post" className="border-t border-panel-line p-3">
-        <button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-panel-faint transition hover:bg-panel-surface hover:text-panel-ink">
-          <Icono d={iconos.salir} /> Cerrar sesión
-        </button>
-      </form>
+      <div className="flex items-center gap-3 border-t border-panel-side-line px-4 py-4">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel-accent text-[13px] font-semibold text-white">{inicial}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[12.5px] font-medium">{email}</p>
+          <p className="truncate text-[11.5px] text-panel-side-muted">{rolEtiqueta}</p>
+        </div>
+        <form action="/auth/sair" method="post">
+          <button aria-label="Cerrar sesión" title="Cerrar sesión" className="flex h-8 w-8 items-center justify-center rounded-lg text-panel-side-muted transition hover:bg-white/5 hover:text-white">
+            <Icono n="salir" className="h-4 w-4" />
+          </button>
+        </form>
+      </div>
     </div>
   );
 
   return (
     <>
-      <input ref={casilla} id="menu-movil-panel" type="checkbox" className="peer sr-only" tabIndex={-1} aria-hidden="true" />
-      <label
-        htmlFor="menu-movil-panel"
-        role="button"
-        aria-label="Abrir menú"
-        className="fixed left-3 top-2.5 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-panel-line-strong bg-panel-bg/90 backdrop-blur lg:hidden"
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-panel-ink" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-      </label>
-      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-panel-line bg-panel-bg lg:block">{contenido}</aside>
-      <label htmlFor="menu-movil-panel" aria-label="Cerrar menú" className="fixed inset-0 z-40 hidden bg-black/40 peer-checked:block lg:!hidden" />
-      <aside className="invisible fixed inset-y-0 left-0 z-50 w-[17rem] max-w-[85vw] -translate-x-full border-r border-panel-line bg-panel-bg shadow-2xl transition-[transform,visibility] duration-200 peer-checked:visible peer-checked:translate-x-0 lg:hidden">
+      <input ref={casilla} id="menu-panel" type="checkbox" className="peer sr-only" tabIndex={-1} aria-hidden="true" />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] lg:block print:!hidden">{contenido}</aside>
+      <label htmlFor="menu-panel" aria-label="Cerrar menú" className="fixed inset-0 z-40 hidden bg-black/40 peer-checked:block lg:!hidden" />
+      <aside className="invisible fixed inset-y-0 left-0 z-50 w-[280px] max-w-[86vw] -translate-x-full shadow-2xl transition-[transform,visibility] duration-200 peer-checked:visible peer-checked:translate-x-0 lg:hidden print:!hidden">
         {contenido}
       </aside>
     </>

@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   const { error: errGenerar } = await admin.rpc("admin_academia_generar_cobros");
   if (errGenerar) return NextResponse.json({ error: errGenerar.message }, { status: 500 });
 
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Asuncion" });
   const { data: pendientes, error } = await admin
     .from("academia_cobros")
     .select("id, valor, vence_at, alumno:academia_alumnos(name, email, activo)")

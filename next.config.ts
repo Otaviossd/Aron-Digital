@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
       { source: "/login", destination: "/entrar", permanent: false },
       { source: "/acceso", destination: "/entrar", permanent: false },
       { source: "/alumnos", destination: "/aulas", permanent: false },
+      // Rutas viejas del panel (antes de reorganizarlo).
+      { source: "/panel/eventos", destination: "/panel/captacion", permanent: false },
+      { source: "/panel/curso-digital", destination: "/panel/curso-online", permanent: false },
+      { source: "/panel/academia/financeiro", destination: "/panel/academia/financiero", permanent: false },
     ];
   },
   turbopack: {

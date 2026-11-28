@@ -1,8 +1,15 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { BRAND } from "@/lib/config";
+import { EVENTO } from "@/lib/config";
+import { ETIQUETA_ROL, sesionPanel } from "@/lib/panel";
 import PanelSidebar from "@/components/panel/PanelSidebar";
+import PanelTopbar from "@/components/panel/PanelTopbar";
+
+export const metadata: Metadata = {
+  title: { default: "Panel · La Nueva Ola", template: "%s · Panel" },
+  robots: { index: false, follow: false },
+};
 
 export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   return (
@@ -13,26 +20,25 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
 }
 
 async function Guard({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/equipo");
+  // El proxy (proxy.ts) ya manda a /equipo a quien no tiene sesión; acá se confirma que esté en
+  // public.admins (admin o secretaria).
+  const s = await sesionPanel();
+  if (!s) redirect("/equipo");
 
-  // Cualquier fila en "admins" entra acá (admin o secretaria); /admin completo pide is_admin_full.
-  const { data: esAdmin } = await supabase.rpc("is_admin");
-  if (esAdmin !== true) redirect("/equipo");
-
-  // Si is_admin_full todavía no existe (falta correr supabase/academia-presencial.sql), no ocultamos
-  // el link al admin completo: mejor mostrarlo de más que esconderlo por un error de la función.
-  const { data: full, error: errFull } = await supabase.rpc("is_admin_full");
-  const esAdminCompleto = errFull ? true : full === true;
+  // Números de los avisos de la barra de arriba. Si falta correr supabase/panel.sql, quedan en 0.
+  const [{ data: aca }, { data: evt }] = await Promise.all([
+    s.supabase.rpc("admin_academia_resumen"),
+    s.supabase.rpc("admin_evento", { p_evento: EVENTO.slug }),
+  ]);
+  const atrasados = Number((aca as { atrasados_total?: number } | null)?.atrasados_total ?? 0);
+  const sinGrupo = Number((evt as { no_entraron?: number } | null)?.no_entraron ?? 0);
 
   return (
-    <div className="min-h-screen bg-panel-bg text-panel-ink">
-      <PanelSidebar brand={BRAND} email={user.email ?? ""} esAdminCompleto={esAdminCompleto} />
-      <div className="lg:pl-60">
-        <div className="mx-auto max-w-6xl px-5 py-10 pt-20 lg:px-10 lg:pt-10">{children}</div>
+    <div className="panel-raiz min-h-screen bg-panel-bg font-sans text-panel-ink print:bg-white">
+      <PanelSidebar email={s.email} rolEtiqueta={ETIQUETA_ROL[s.rol]} esAdminCompleto={s.rol === "admin"} />
+      <div className="lg:pl-[264px] print:pl-0">
+        <PanelTopbar atrasados={atrasados} sinGrupo={sinGrupo} />
+        <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">{children}</main>
       </div>
     </div>
   );

@@ -1,37 +1,57 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
-import { Dato, Pildora, Seccion, Tabla, Titulo, Vacio } from "@/components/panel/ui";
-import { cambiarActivo, cambiarActivoTurma, guardarAlumno, guardarTurma } from "./actions";
+import { redirect } from "next/navigation";
+import { cambiarActivo } from "@/app/panel/acciones";
+import { BotonImprimir } from "@/components/panel/Cliente";
+import { FormAlumno, type AlumnoForm } from "@/components/panel/Formularios";
+import Icono, { IconoWhatsapp } from "@/components/panel/Icono";
+import {
+  AvisoOk,
+  AvisoSql,
+  Cajon,
+  Campo,
+  CampoBuscar,
+  Chips,
+  Encabezado,
+  Estado,
+  Filtros,
+  Kpi,
+  LinkBoton,
+  TablaPanel,
+  Tarjeta,
+  Vacio,
+  claseAccion,
+  claseAccionGris,
+  claseCampo,
+  td,
+} from "@/components/panel/ui";
+import {
+  ETIQUETA_ROL,
+  ORIGENES,
+  conParams,
+  fmtGs,
+  fmtPct,
+  fmtPeriodo,
+  hoyPY,
+  leerParams,
+  limpiarBusqueda,
+  periodoActual,
+  sesionPanel,
+  waLink,
+  type Grupo,
+  type Params,
+  type ResumenAcademia,
+} from "@/lib/panel";
 
-export const metadata = { title: "Alumnos y turmas" };
+export const metadata = { title: "Alumnos" };
 
-type Alumno = {
-  id: string;
-  name: string;
-  phone: string | null;
-  email: string | null;
-  plan_valor: number;
-  dia_vencimento: number;
-  activo: boolean;
-  notes: string | null;
-  turma_id: string | null;
-  turma_nome: string | null;
-};
-type Turma = {
-  id: string;
-  nome: string;
-  data_inicio: string | null;
-  activo: boolean;
-  notes: string | null;
-  alumnos_total: number;
-  alumnos_activos: number;
-};
+const BASE = "/panel/academia";
+const FILTROS = ["grupo", "estado", "pago", "origen", "q"] as const;
 
-const fmtGs = (n: number) => `Gs. ${Math.round(n).toLocaleString("es-PY")}`;
-const fmtFecha = (f: string | null) => (f ? new Date(`${f}T00:00:00`).toLocaleDateString("es-PY") : "—");
+type Alumno = AlumnoForm & { created_at: string };
+type CobroMes = { id: string; alumno_id: string; valor: number; vence_at: string; pagado_at: string | null; pago_metodo: string | null };
 
-export default function AcademiaPage(props: PageProps<"/panel/academia">) {
+export default function AlumnosPage(props: PageProps<"/panel/academia">) {
   return (
     <Suspense fallback={<div className="h-96" />}>
       <Contenido searchParams={props.searchParams} />
@@ -39,321 +59,257 @@ export default function AcademiaPage(props: PageProps<"/panel/academia">) {
   );
 }
 
-async function Contenido({ searchParams }: { searchParams: Promise<{ turma?: string }> }) {
-  const { turma: turmaId } = await searchParams;
-  const supabase = await createClient();
+async function Contenido({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = leerParams(await searchParams);
+  const s = await sesionPanel();
+  if (!s) redirect("/equipo");
+  const { supabase } = s;
 
-  const [{ data: alumnosData }, { data: turmasData }] = await Promise.all([
-    supabase.rpc("admin_academia_alumnos", turmaId ? { p_turma_id: turmaId } : {}),
+  const periodo = periodoActual();
+  const hoy = hoyPY();
+  const estado = sp.estado ?? "activos";
+  const q = limpiarBusqueda(sp.q);
+
+  let consulta = supabase
+    .from("academia_alumnos")
+    .select("id, name, phone, email, plan_valor, dia_vencimento, activo, notes, turma_id, origen, created_at")
+    .order("name")
+    .limit(1000);
+  if (estado === "activos") consulta = consulta.eq("activo", true);
+  if (estado === "inactivos") consulta = consulta.eq("activo", false);
+  if (sp.grupo === "sin") consulta = consulta.is("turma_id", null);
+  else if (sp.grupo) consulta = consulta.eq("turma_id", sp.grupo);
+  if (sp.origen) consulta = consulta.eq("origen", sp.origen);
+  if (q) consulta = consulta.or(`name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%`);
+
+  const [{ data: alumnosD, error }, { data: gruposD }, { data: cobrosD }, { data: resD }] = await Promise.all([
+    consulta,
     supabase.rpc("admin_academia_turmas"),
+    supabase.from("academia_cobros").select("id, alumno_id, valor, vence_at, pagado_at, pago_metodo").eq("periodo", periodo),
+    supabase.rpc("admin_academia_resumen"),
   ]);
-  let alumnos = (alumnosData ?? null) as Alumno[] | null;
-  const turmas = (turmasData ?? []) as Turma[];
 
-  // admin_academia_alumnos todavía no existe en instalaciones viejas: usamos el resumen financiero
-  // como respaldo para no romper la página (solo trae los campos de roster que necesitamos).
-  if (alumnos === null) {
-    const { data } = await supabase.rpc("admin_academia_resumen", turmaId ? { p_turma_id: turmaId } : {});
-    alumnos = ((data as { alumnos?: Alumno[] } | null)?.alumnos ?? null) as Alumno[] | null;
-  }
-
-  if (alumnos === null) {
+  if (error) {
     return (
-      <>
-        <Titulo titulo="Alumnos y turmas" sub="Academia presencial: roster de alumnos agrupados por turma." />
-        <Vacio>
-          Todavía no está lista esta parte: corré supabase/academia-presencial.sql, supabase/academia-turmas.sql y
-          supabase/academia-financeiro.sql en el SQL Editor de Supabase (una sola vez cada uno) y recargá esta página.
-        </Vacio>
-      </>
+      <Tarjeta className="p-6">
+        <AvisoSql />
+      </Tarjeta>
     );
   }
 
-  const activos = alumnos.filter((a) => a.activo).length;
-  const facturacionEsperada = alumnos.filter((a) => a.activo).reduce((s, a) => s + a.plan_valor, 0);
-  const turmaActual = turmaId ? turmas.find((t) => t.id === turmaId) : null;
+  const grupos = (gruposD ?? []) as Grupo[];
+  const nombreGrupo = new Map(grupos.map((g) => [g.id, g.nome]));
+  const cobroDe = new Map(((cobrosD ?? []) as CobroMes[]).map((c) => [c.alumno_id, c]));
+  const res = (resD ?? null) as ResumenAcademia | null;
+
+  const situacion = (a: Alumno) => {
+    const c = cobroDe.get(a.id);
+    if (!c) return "sin-generar";
+    if (c.pagado_at) return "al-dia";
+    return c.vence_at < hoy ? "atrasado" : "pendiente";
+  };
+  let alumnos = (alumnosD ?? []) as Alumno[];
+  if (sp.pago) alumnos = alumnos.filter((a) => a.activo && situacion(a) === sp.pago);
+
+  const cobros = (cobrosD ?? []) as CobroMes[];
+  const pagados = cobros.filter((c) => c.pagado_at).length;
+  const atrasadosMes = cobros.filter((c) => !c.pagado_at && c.vence_at < hoy).length;
+  const enGrupos = grupos.reduce((t, g) => t + g.alumnos_activos, 0);
+  const sinGrupo = Math.max(0, (res?.activos ?? 0) - enGrupos);
+
+  const actuales: Params = Object.fromEntries(FILTROS.map((k) => [k, sp[k]]));
+  const hayFiltros = FILTROS.some((k) => sp[k]);
+  const aqui = conParams(BASE, actuales, {});
+  const urlCajon = conParams(BASE, { ...actuales, nuevo: sp.nuevo, editar: sp.editar, nombre: sp.nombre, tel: sp.tel, email: sp.email, de: sp.de }, {});
+
+  let editando: Alumno | null = null;
+  if (sp.editar) {
+    editando = alumnos.find((a) => a.id === sp.editar) ?? null;
+    if (!editando) {
+      const { data } = await supabase.from("academia_alumnos").select("*").eq("id", sp.editar).maybeSingle();
+      editando = (data ?? null) as Alumno | null;
+    }
+  }
+
+  const tituloTabla = `${estado === "inactivos" ? "Alumnos inactivos" : estado === "todos" ? "Todos los alumnos" : "Alumnos activos"}${
+    sp.grupo ? ` · ${sp.grupo === "sin" ? "Sin grupo" : (nombreGrupo.get(sp.grupo) ?? "Grupo")}` : ""
+  }`;
+  const mesCorto = fmtPeriodo(periodo, true);
 
   return (
     <>
-      <Titulo
-        titulo="Alumnos y turmas"
-        sub={`${turmaActual ? `Turma "${turmaActual.nome}" — ` : ""}Roster de la academia presencial. Para cobros y facturación, usá Financiero.`}
-        derecha={
-          <Link
-            href={turmaId ? `/panel/academia/financeiro?turma=${turmaId}` : "/panel/academia/financeiro"}
-            className="inline-flex items-center justify-center rounded-full bg-panel-ink px-4 py-2 text-sm font-medium text-white transition hover:opacity-85"
-          >
-            Ver financiero →
-          </Link>
-        }
+      <AvisoOk texto={sp.ok} />
+
+      <Chips
+        className="mb-5"
+        items={[
+          { href: conParams(BASE, actuales, { grupo: null }), label: "Todos", icono: "alumnos", activo: !sp.grupo, cuenta: res?.activos },
+          ...grupos
+            .filter((g) => g.activo)
+            .map((g) => ({ href: conParams(BASE, actuales, { grupo: g.id }), label: g.nome, icono: "grupos" as const, activo: sp.grupo === g.id, cuenta: g.alumnos_activos })),
+          ...(sinGrupo > 0 ? [{ href: conParams(BASE, actuales, { grupo: "sin" }), label: "Sin grupo", activo: sp.grupo === "sin", cuenta: sinGrupo }] : []),
+        ]}
       />
 
-      {turmas.length > 0 && (
-        <div className="mb-8 flex flex-wrap gap-2">
-          <a
-            href="/panel/academia"
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-              !turmaId ? "border-panel-ink bg-panel-ink text-white" : "border-panel-line-strong text-panel-ink hover:bg-panel-surface"
-            }`}
-          >
-            Todas las turmas
-          </a>
-          {turmas.map((t) => (
-            <a
-              key={t.id}
-              href={`/panel/academia?turma=${t.id}`}
-              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                turmaId === t.id ? "border-panel-ink bg-panel-ink text-white" : "border-panel-line-strong text-panel-ink hover:bg-panel-surface"
-              } ${!t.activo ? "opacity-50" : ""}`}
-            >
-              {t.nome} · {t.alumnos_activos}
-            </a>
-          ))}
-        </div>
-      )}
-
-      <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Dato valor={activos} etiqueta="Alumnos activos" />
-        <Dato valor={alumnos.length - activos} etiqueta="Alumnos inactivos" />
-        <Dato valor={turmas.filter((t) => t.activo).length} etiqueta="Turmas activas" nota={`${turmas.length} en total`} />
-        <Dato valor={fmtGs(facturacionEsperada)} etiqueta="Facturación esperada / mes" />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Kpi icono="alumnos" etiqueta="Alumnos activos" valor={res?.activos ?? 0} nota={`+${res?.nuevos_30d ?? 0} en los últimos 30 días`} />
+        <Kpi
+          icono="check"
+          tono="ok"
+          etiqueta={`Al día en ${mesCorto}`}
+          valor={pagados}
+          nota={cobros.length ? `${fmtPct(pagados, cobros.length)} de ${cobros.length} cobros` : "Cobros del mes sin generar"}
+          progreso={cobros.length ? pagados / cobros.length : 0}
+          href={conParams(BASE, {}, { pago: "al-dia" })}
+        />
+        <Kpi icono="alerta" tono={atrasadosMes ? "rojo" : "neutro"} etiqueta={`Atrasados en ${mesCorto}`} valor={atrasadosMes} nota="Ya pasó el día de vencimiento" href={conParams(BASE, {}, { pago: "atrasado" })} />
+        <Kpi icono="grupos" tono={sinGrupo ? "aviso" : "neutro"} etiqueta="Sin grupo asignado" valor={sinGrupo} nota={`${grupos.filter((g) => g.activo).length} grupos activos`} href={conParams(BASE, {}, { grupo: "sin" })} />
+        <Kpi icono="financiero" etiqueta="Facturación esperada" valor={fmtGs(res?.facturacion_esperada)} nota="Por mes, con los activos de hoy" />
       </div>
 
-      <Seccion titulo="Turmas" sub="Cada turma agrupa alumnos que empezaron en una fecha distinta.">
-        <details className="group mb-4 rounded-2xl border border-panel-line bg-panel-surface open:bg-panel-bg">
-          <summary className="cursor-pointer select-none px-5 py-4 text-sm font-medium text-panel-ink">+ Nueva turma</summary>
-          <div className="border-t border-panel-line px-5 py-5">
-            <FormTurma />
-          </div>
-        </details>
-
-        {turmas.length === 0 ? (
-          <Vacio>Todavía no creaste ninguna turma.</Vacio>
-        ) : (
-          <Tabla cabeceras={["Turma", "Inicio", "Alumnos", "Estado", "Acciones"]}>
-            {turmas.map((t) => (
-              <tr key={t.id} className={t.activo ? "" : "opacity-50"}>
-                <td className="px-4 py-3">
-                  <p className="font-medium">{t.nome}</p>
-                  {t.notes && <p className="text-xs text-panel-faint">{t.notes}</p>}
-                </td>
-                <td className="px-4 py-3 text-panel-muted">{fmtFecha(t.data_inicio)}</td>
-                <td className="px-4 py-3 text-panel-muted">
-                  {t.alumnos_activos} activos{t.alumnos_total !== t.alumnos_activos ? ` (${t.alumnos_total} en total)` : ""}
-                </td>
-                <td className="px-4 py-3">
-                  <Pildora tono={t.activo ? "ok" : "neutro"}>{t.activo ? "Activa" : "Inactiva"}</Pildora>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <form action={cambiarActivoTurma.bind(null, t.id, !t.activo)}>
-                      <button className="rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                        {t.activo ? "Desactivar" : "Activar"}
-                      </button>
-                    </form>
-                    <details>
-                      <summary className="cursor-pointer select-none rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                        Editar
-                      </summary>
-                      <div className="mt-2 w-72 rounded-xl border border-panel-line bg-panel-surface p-4">
-                        <FormTurma turma={t} />
-                      </div>
-                    </details>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </Tabla>
-        )}
-      </Seccion>
-
-      <Seccion titulo="Agregar alumno">
-        <details className="group rounded-2xl border border-panel-line bg-panel-surface open:bg-panel-bg">
-          <summary className="cursor-pointer select-none px-5 py-4 text-sm font-medium text-panel-ink">
-            + Nuevo alumno
-          </summary>
-          <div className="border-t border-panel-line px-5 py-5">
-            <FormAlumno turmas={turmas} turmaSugerida={turmaId} />
-          </div>
-        </details>
-      </Seccion>
-
-      <Seccion titulo="Alumnos" sub={`${alumnos.length} en total (activos e inactivos).`}>
-        {alumnos.length === 0 ? (
-          <Vacio>Todavía no cargaste ningún alumno{turmaActual ? " en esta turma" : ""}.</Vacio>
-        ) : (
-          <Tabla cabeceras={["Alumno", "Turma", "WhatsApp", "Cuota", "Vence el día", "Estado", "Acciones"]}>
-            {alumnos.map((a) => (
-              <tr key={a.id} className={a.activo ? "" : "opacity-50"}>
-                <td className="px-4 py-3">
-                  <p className="font-medium">{a.name}</p>
-                  {a.notes && <p className="text-xs text-panel-faint">{a.notes}</p>}
-                </td>
-                <td className="px-4 py-3 text-panel-muted">
-                  {a.turma_nome ? <Pildora>{a.turma_nome}</Pildora> : <span className="text-panel-faint">—</span>}
-                </td>
-                <td className="px-4 py-3 text-panel-muted">{a.phone ?? "—"}</td>
-                <td className="px-4 py-3 tabular-nums text-panel-muted">{fmtGs(a.plan_valor)}</td>
-                <td className="px-4 py-3 text-panel-muted">{a.dia_vencimento}</td>
-                <td className="px-4 py-3">
-                  <Pildora tono={a.activo ? "ok" : "neutro"}>{a.activo ? "Activo" : "Inactivo"}</Pildora>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <form action={cambiarActivo.bind(null, a.id, !a.activo)}>
-                      <button className="rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                        {a.activo ? "Desactivar" : "Activar"}
-                      </button>
-                    </form>
-                    <details>
-                      <summary className="cursor-pointer select-none rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                        Editar
-                      </summary>
-                      <div className="mt-2 w-72 rounded-xl border border-panel-line bg-panel-surface p-4">
-                        <FormAlumno alumno={a} turmas={turmas} />
-                      </div>
-                    </details>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </Tabla>
-        )}
-      </Seccion>
-    </>
-  );
-}
-
-function FormTurma({ turma }: { turma?: Turma }) {
-  return (
-    <form action={guardarTurma} className="grid gap-3 sm:grid-cols-2">
-      {turma && <input type="hidden" name="id" value={turma.id} />}
-      <label className="block text-sm sm:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Nombre de la turma</span>
-        <input
-          name="nome"
-          required
-          placeholder="Ej: Turma enero 2027"
-          defaultValue={turma?.nome}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
+      <Tarjeta>
+        <Encabezado
+          icono="alumnos"
+          titulo="Alumnos"
+          sub={`Academia presencial · ${fmtPeriodo(periodo)}`}
+          rol={`${ETIQUETA_ROL[s.rol]} (podés editar)`}
+          acciones={
+            <>
+              <BotonImprimir />
+              <LinkBoton href={conParams("/panel/exportar", { ...actuales, tipo: "alumnos" }, {})} icono="descargar" externo>
+                Exportar CSV
+              </LinkBoton>
+              <Link href={conParams(BASE, actuales, { nuevo: "1" })} scroll={false} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-panel-accent px-4 text-[13px] font-medium text-white shadow-[0_2px_8px_rgba(229,56,59,0.3)] transition hover:bg-panel-accent-hover">
+                <Icono n="mas" className="h-4 w-4" /> Nuevo alumno
+              </Link>
+            </>
+          }
         />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Fecha de inicio</span>
-        <input
-          name="data_inicio"
-          type="date"
-          defaultValue={turma?.data_inicio ?? ""}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Notas (opcional)</span>
-        <input
-          name="notes"
-          defaultValue={turma?.notes ?? ""}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" name="activo" defaultChecked={turma?.activo ?? true} className="h-4 w-4 rounded border-panel-line-strong" />
-        Turma activa
-      </label>
-      <div className="sm:col-span-2">
-        <button className="inline-flex items-center justify-center rounded-full bg-panel-ink px-4 py-2 text-sm font-medium text-white transition hover:opacity-85">
-          {turma ? "Guardar cambios" : "Crear turma"}
-        </button>
-      </div>
-    </form>
-  );
-}
 
-function FormAlumno({ alumno, turmas, turmaSugerida }: { alumno?: Alumno; turmas: Turma[]; turmaSugerida?: string }) {
-  return (
-    <form action={guardarAlumno} className="grid gap-3 sm:grid-cols-2">
-      {alumno && <input type="hidden" name="id" value={alumno.id} />}
-      <label className="block text-sm sm:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Nombre</span>
-        <input
-          name="name"
-          required
-          defaultValue={alumno?.name}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="block text-sm sm:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Turma</span>
-        <select
-          name="turma_id"
-          defaultValue={alumno?.turma_id ?? turmaSugerida ?? ""}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
+        <Filtros limpiarHref={BASE} hayFiltros={hayFiltros}>
+          <Campo etiqueta="Buscar" className="sm:col-span-2">
+            <CampoBuscar valor={sp.q} placeholder="Nombre, WhatsApp o email" />
+          </Campo>
+          <Campo etiqueta="Grupo">
+            <select name="grupo" defaultValue={sp.grupo ?? ""} className={claseCampo}>
+              <option value="">Todos los grupos</option>
+              {grupos.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.nome}
+                </option>
+              ))}
+              <option value="sin">Sin grupo</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="Estado">
+            <select name="estado" defaultValue={estado} className={claseCampo}>
+              <option value="activos">Solo activos</option>
+              <option value="inactivos">Solo inactivos</option>
+              <option value="todos">Todos</option>
+            </select>
+          </Campo>
+          <Campo etiqueta={`Pago de ${mesCorto}`}>
+            <select name="pago" defaultValue={sp.pago ?? ""} className={claseCampo}>
+              <option value="">Cualquiera</option>
+              <option value="al-dia">Al día</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="atrasado">Atrasado</option>
+              <option value="sin-generar">Sin generar</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="¿De dónde vino?">
+            <select name="origen" defaultValue={sp.origen ?? ""} className={claseCampo}>
+              <option value="">Cualquier origen</option>
+              {ORIGENES.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </Campo>
+        </Filtros>
+
+        <TablaPanel
+          titulo={tituloTabla}
+          cuenta={alumnos.length}
+          cabeceras={["Alumno", "WhatsApp", "Grupo", { t: "Cuota", derecha: true }, "Vence", `Pago ${mesCorto}`, "Estado", { t: "Acciones", derecha: true }]}
+          vacio={
+            alumnos.length === 0 ? (
+              <Vacio icono="alumnos">
+                {hayFiltros ? "Ningún alumno con estos filtros." : "Todavía no hay alumnos. Agregá el primero con “Nuevo alumno”."}
+              </Vacio>
+            ) : undefined
+          }
+          pie={`El estado de pago es del cobro de ${fmtPeriodo(periodo).toLowerCase()}. Para registrar pagos, andá a Cobros y finanzas.`}
         >
-          <option value="">Sin turma</option>
-          {turmas.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.nome}
-              {!t.activo ? " (inactiva)" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">WhatsApp (con código de país)</span>
-        <input
-          name="phone"
-          placeholder="+595981234567"
-          defaultValue={alumno?.phone ?? ""}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Email (opcional)</span>
-        <input
-          name="email"
-          type="email"
-          defaultValue={alumno?.email ?? ""}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Cuota mensual (Gs.)</span>
-        <input
-          name="plan_valor"
-          required
-          inputMode="numeric"
-          placeholder="300000"
-          defaultValue={alumno?.plan_valor}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="block text-sm">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Día de vencimiento</span>
-        <input
-          name="dia_vencimento"
-          type="number"
-          min={1}
-          max={28}
-          defaultValue={alumno?.dia_vencimento ?? 10}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="block text-sm sm:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-panel-muted">Notas (opcional)</span>
-        <input
-          name="notes"
-          defaultValue={alumno?.notes ?? ""}
-          className="w-full rounded-lg border border-panel-line-strong bg-panel-bg px-3 py-2 text-sm text-panel-ink outline-none focus:border-panel-accent"
-        />
-      </label>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" name="activo" defaultChecked={alumno?.activo ?? true} className="h-4 w-4 rounded border-panel-line-strong" />
-        Alumno activo
-      </label>
-      <div className="sm:col-span-2">
-        <button className="inline-flex items-center justify-center rounded-full bg-panel-ink px-4 py-2 text-sm font-medium text-white transition hover:opacity-85">
-          {alumno ? "Guardar cambios" : "Agregar alumno"}
-        </button>
-      </div>
-    </form>
+          {alumnos.map((a) => {
+            const sit = situacion(a);
+            const wa = waLink(a.phone);
+            return (
+              <tr key={a.id} className={a.activo ? "" : "opacity-55"}>
+                <td className={td}>
+                  <p className="font-semibold">{a.name}</p>
+                  <p className="text-[12px] text-panel-faint">{[a.email, a.origen].filter(Boolean).join(" · ") || "—"}</p>
+                </td>
+                <td className={td}>
+                  {a.phone ? (
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap text-panel-muted">
+                      {a.phone}
+                      {wa && (
+                        <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${a.name}`} className="text-[#1faa53] transition hover:opacity-75">
+                          <IconoWhatsapp />
+                        </a>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-panel-faint">—</span>
+                  )}
+                </td>
+                <td className={td}>{a.turma_id ? <span className="whitespace-nowrap">{nombreGrupo.get(a.turma_id) ?? "—"}</span> : <span className="text-panel-faint">Sin grupo</span>}</td>
+                <td className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{fmtGs(a.plan_valor)}</td>
+                <td className={`${td} whitespace-nowrap text-panel-muted`}>Día {a.dia_vencimento}</td>
+                <td className={td}>
+                  {!a.activo ? (
+                    <span className="text-panel-faint">—</span>
+                  ) : sit === "al-dia" ? (
+                    <Estado tono="ok">Pagado</Estado>
+                  ) : sit === "atrasado" ? (
+                    <Estado tono="rojo">Atrasado</Estado>
+                  ) : sit === "pendiente" ? (
+                    <Estado tono="aviso">Pendiente</Estado>
+                  ) : (
+                    <Estado>Sin generar</Estado>
+                  )}
+                </td>
+                <td className={td}>{a.activo ? <Estado tono="ok">Activo</Estado> : <Estado>Inactivo</Estado>}</td>
+                <td className={td}>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <Link href={conParams(BASE, actuales, { editar: a.id })} scroll={false} className={claseAccion}>
+                      <Icono n="editar" className="h-3.5 w-3.5" /> Editar
+                    </Link>
+                    <form action={cambiarActivo.bind(null, a.id, !a.activo, aqui)}>
+                      <button className={claseAccionGris} title={a.activo ? "Desactivar (deja de generar cobros)" : "Activar"}>
+                        <Icono n="apagar" className="h-3.5 w-3.5" /> {a.activo ? "Desactivar" : "Activar"}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </TablaPanel>
+      </Tarjeta>
+
+      {sp.nuevo && (
+        <Cajon titulo="Nuevo alumno" sub="Academia presencial" cerrarHref={aqui} error={sp.error}>
+          <FormAlumno grupos={grupos} volver={urlCajon} prefill={{ nombre: sp.nombre, tel: sp.tel, email: sp.email, origen: sp.de, grupo: sp.grupo && sp.grupo !== "sin" ? sp.grupo : undefined }} />
+        </Cajon>
+      )}
+      {editando && (
+        <Cajon titulo={`Editar · ${editando.name}`} sub="Academia presencial" cerrarHref={aqui} error={sp.error}>
+          <FormAlumno alumno={editando} grupos={grupos} volver={urlCajon} />
+        </Cajon>
+      )}
+    </>
   );
 }
