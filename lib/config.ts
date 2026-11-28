@@ -72,6 +72,11 @@ export const EVENTO = {
   metaInscritos: 500,
 } as const;
 
+// Alias/CBU de transferencia para que los alumnos de la academia presencial paguen la cuota mensual
+// (no hay cobro automático por tarjeta todavía). Se muestra en el email de recordatorio solo si está
+// definido. Para activarlo: NEXT_PUBLIC_ACADEMIA_ALIAS_PAGO en Vercel (ej. "alias.lno.academy").
+export const ACADEMIA_ALIAS_PAGO = process.env.NEXT_PUBLIC_ACADEMIA_ALIAS_PAGO || null;
+
 // Soporte al alumno. Para cambiar el email sin tocar el código: NEXT_PUBLIC_SUPPORT_EMAIL en Vercel.
 export const SOPORTE_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "soportelnoacademy@gmail.com";
 

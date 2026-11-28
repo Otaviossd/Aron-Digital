@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/env";
 import { LANZAMIENTO_APERTURA } from "@/lib/config";
 
-const ZONAS_PROTEGIDAS = ["/aulas", "/admin"];
+const ZONAS_PROTEGIDAS = ["/aulas", "/admin", "/panel"];
 
 function aviso(mensaje: string) {
   return new NextResponse(mensaje, {
@@ -57,8 +57,9 @@ export async function proxy(request: NextRequest) {
 
     if (!user && protegida) {
       const redirect = request.nextUrl.clone();
-      // O painel tem a sua própria porta de entrada; o aluno entra por /entrar.
-      redirect.pathname = request.nextUrl.pathname.startsWith("/admin") ? "/equipo" : "/entrar";
+      // O painel (admin viejo y /panel nuevo) tem a sua própria porta de entrada; o aluno entra por /entrar.
+      const esEquipo = request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname.startsWith("/panel");
+      redirect.pathname = esEquipo ? "/equipo" : "/entrar";
       return NextResponse.redirect(redirect);
     }
 

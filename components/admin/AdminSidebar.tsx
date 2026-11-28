@@ -79,6 +79,9 @@ export default function AdminSidebar({ brand, email }: { brand: string; email: s
           </Link>
         ))}
         <div className="my-3 h-px bg-line" />
+        <Link href="/panel" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition hover:bg-white/[0.04] hover:text-ink">
+          <Icono d={iconos.equipo} /> Panel de la Academia
+        </Link>
         <Link href="/aulas" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted transition hover:bg-white/[0.04] hover:text-ink">
           <Icono d={iconos.aluno} /> Ver como alumno
         </Link>

@@ -17,7 +17,6 @@ const nextConfig: NextConfig = {
       { source: "/login", destination: "/entrar", permanent: false },
       { source: "/acceso", destination: "/entrar", permanent: false },
       { source: "/alumnos", destination: "/aulas", permanent: false },
-      { source: "/panel", destination: "/admin", permanent: false },
     ];
   },
   turbopack: {

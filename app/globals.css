@@ -17,6 +17,19 @@
   --paper-2: #e2e6de;
   --ink-paper: #0c0f0d;
   --muted-paper: rgba(12, 15, 13, 0.62);
+  /* Panel de la Academia (/panel): sistema de gestión con fondo blanco, separado del resto del sitio
+     (que queda oscuro/neón). Paleta propia para no heredar --bg/--ink/--accent del sitio público. */
+  --panel-bg: #ffffff;
+  --panel-surface: #f6f7f4;
+  --panel-ink: #11140f;
+  --panel-muted: rgba(17, 20, 15, 0.58);
+  --panel-faint: rgba(17, 20, 15, 0.38);
+  --panel-line: rgba(17, 20, 15, 0.1);
+  --panel-line-strong: rgba(17, 20, 15, 0.18);
+  --panel-accent: #1a7a3e;
+  --panel-accent-soft: rgba(26, 122, 62, 0.1);
+  --panel-warn: #b45309;
+  --panel-warn-soft: rgba(180, 83, 9, 0.1);
 }
 
 @theme inline {
@@ -33,6 +46,17 @@
   --color-paper-2: var(--paper-2);
   --color-ink-paper: var(--ink-paper);
   --color-muted-paper: var(--muted-paper);
+  --color-panel-bg: var(--panel-bg);
+  --color-panel-surface: var(--panel-surface);
+  --color-panel-ink: var(--panel-ink);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-faint: var(--panel-faint);
+  --color-panel-line: var(--panel-line);
+  --color-panel-line-strong: var(--panel-line-strong);
+  --color-panel-accent: var(--panel-accent);
+  --color-panel-accent-soft: var(--panel-accent-soft);
+  --color-panel-warn: var(--panel-warn);
+  --color-panel-warn-soft: var(--panel-warn-soft);
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Anton", "Arial Narrow", sans-serif;
 }

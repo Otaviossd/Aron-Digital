@@ -47,3 +47,14 @@ jobs:
           echo
           status=${info%% *}
           test "$status" = "200"
+      - name: Chamar a rota da academia (gera cobros do mês e envia lembretes)
+        if: always()
+        run: |
+          info=$(curl -s -o resposta4.json -w "%{http_code} %{redirect_url}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/academia-cobros")
+          echo "Status e redirecionamento: $info"
+          cat resposta4.json
+          echo
+          status=${info%% *}
+          test "$status" = "200"

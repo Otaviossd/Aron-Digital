@@ -19,8 +19,17 @@ async function Guard({ children }: { children: React.ReactNode }) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/equipo");
 
-  const { data: ok } = await supabase.rpc("is_admin");
-  if (ok !== true) notFound();
+  // is_admin_full: "admin" completo (no "secretaria", que solo ve /panel). Si la función todavía no
+  // existe (falta correr supabase/academia-presencial.sql), cae a is_admin para no romper el acceso.
+  let ok = false;
+  const { data: full, error: errFull } = await supabase.rpc("is_admin_full");
+  if (errFull) {
+    const { data: basico } = await supabase.rpc("is_admin");
+    ok = basico === true;
+  } else {
+    ok = full === true;
+  }
+  if (!ok) notFound();
 
   return (
     <div className="min-h-screen bg-bg">
