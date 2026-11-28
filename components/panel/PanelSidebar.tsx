@@ -7,17 +7,24 @@ import { usePathname } from "next/navigation";
 const iconos: Record<string, string> = {
   resumen: "M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6v-9h-6v9zm0-16v5h6V4h-6z",
   academia: "M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z",
+  financeiro: "M12 2v20M8 6h6.5a2.5 2.5 0 1 1 0 5H9.5a2.5 2.5 0 1 0 0 5H16",
   curso: "M4 5h16v14H4V5zm0 5h16M9 5v14",
   eventos: "M8 2v4M16 2v4M3 9h18M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   admin: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   salir: "M10 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h5M16 17l5-5-5-5M21 12H9",
 };
 
-const items = [
-  { href: "/panel", label: "Resumen", icono: "resumen" },
-  { href: "/panel/academia", label: "Academia presencial", icono: "academia" },
-  { href: "/panel/curso-digital", label: "Curso digital", icono: "curso" },
-  { href: "/panel/eventos", label: "Eventos", icono: "eventos" },
+const grupos: { titulo: string; items: { href: string; label: string; icono: string }[] }[] = [
+  { titulo: "", items: [{ href: "/panel", label: "Resumen", icono: "resumen" }] },
+  {
+    titulo: "Academia presencial",
+    items: [
+      { href: "/panel/academia", label: "Alumnos y turmas", icono: "academia" },
+      { href: "/panel/academia/financeiro", label: "Financiero", icono: "financeiro" },
+    ],
+  },
+  { titulo: "Curso digital", items: [{ href: "/panel/curso-digital", label: "Resumen y accesos", icono: "curso" }] },
+  { titulo: "Clase gratis", items: [{ href: "/panel/eventos", label: "Inscritos y embudo", icono: "eventos" }] },
 ];
 
 function Icono({ d }: { d: string }) {
@@ -40,7 +47,9 @@ export default function PanelSidebar({ brand, email, esAdminCompleto }: { brand:
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, []);
-  const activo = (href: string) => (href === "/panel" ? pathname === "/panel" : pathname.startsWith(href));
+  // Match exacto: con rutas hermanas que comparten prefijo (/panel/academia y
+  // /panel/academia/financeiro) un startsWith marcaría las dos como activas a la vez.
+  const activo = (href: string) => pathname === href;
 
   const contenido = (
     <div className="flex h-full flex-col">
@@ -50,18 +59,25 @@ export default function PanelSidebar({ brand, email, esAdminCompleto }: { brand:
         <p className="mt-6 truncate text-xs text-panel-faint">{email}</p>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
-        {items.map((it) => (
-          <Link
-            key={it.href}
-            href={it.href}
-            onClick={() => cerrar()}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
-              activo(it.href) ? "bg-panel-surface font-medium text-panel-ink" : "text-panel-muted hover:bg-panel-surface hover:text-panel-ink"
-            }`}
-          >
-            <Icono d={iconos[it.icono]} /> {it.label}
-          </Link>
+      <nav className="flex-1 space-y-3 overflow-y-auto px-3">
+        {grupos.map((g) => (
+          <div key={g.titulo || "raiz"}>
+            {g.titulo && <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-panel-faint">{g.titulo}</p>}
+            <div className="space-y-0.5">
+              {g.items.map((it) => (
+                <Link
+                  key={it.href}
+                  href={it.href}
+                  onClick={() => cerrar()}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
+                    activo(it.href) ? "bg-panel-surface font-medium text-panel-ink" : "text-panel-muted hover:bg-panel-surface hover:text-panel-ink"
+                  }`}
+                >
+                  <Icono d={iconos[it.icono]} /> {it.label}
+                </Link>
+              ))}
+            </div>
+          </div>
         ))}
         {esAdminCompleto && (
           <>

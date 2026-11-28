@@ -1,17 +1,10 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { Dato, Pildora, Seccion, Tabla, Titulo, Vacio } from "@/components/panel/ui";
-import {
-  cambiarActivo,
-  cambiarActivoTurma,
-  desmarcarPago,
-  generarCobrosDelMes,
-  guardarAlumno,
-  guardarTurma,
-  marcarPago,
-} from "./actions";
+import { cambiarActivo, cambiarActivoTurma, guardarAlumno, guardarTurma } from "./actions";
 
-export const metadata = { title: "Academia presencial" };
+export const metadata = { title: "Alumnos y turmas" };
 
 type Alumno = {
   id: string;
@@ -24,18 +17,6 @@ type Alumno = {
   notes: string | null;
   turma_id: string | null;
   turma_nome: string | null;
-  cobro_id: string | null;
-  vence_at: string | null;
-  pagado_at: string | null;
-  pago_metodo: string | null;
-};
-type Resumen = {
-  activos: number;
-  facturacion_esperada: number;
-  cobrado_periodo: number;
-  pendiente_periodo: number;
-  atrasados: number;
-  alumnos: Alumno[];
 };
 type Turma = {
   id: string;
@@ -49,7 +30,6 @@ type Turma = {
 
 const fmtGs = (n: number) => `Gs. ${Math.round(n).toLocaleString("es-PY")}`;
 const fmtFecha = (f: string | null) => (f ? new Date(`${f}T00:00:00`).toLocaleDateString("es-PY") : "—");
-const hoy = () => new Date().toISOString().slice(0, 10);
 
 export default function AcademiaPage(props: PageProps<"/panel/academia">) {
   return (
@@ -63,39 +43,48 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ turma?: str
   const { turma: turmaId } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: resData }, { data: turmasData }] = await Promise.all([
-    supabase.rpc("admin_academia_resumen", turmaId ? { p_turma_id: turmaId } : {}),
+  const [{ data: alumnosData }, { data: turmasData }] = await Promise.all([
+    supabase.rpc("admin_academia_alumnos", turmaId ? { p_turma_id: turmaId } : {}),
     supabase.rpc("admin_academia_turmas"),
   ]);
-  const res = (resData ?? null) as Resumen | null;
+  let alumnos = (alumnosData ?? null) as Alumno[] | null;
   const turmas = (turmasData ?? []) as Turma[];
 
-  if (!res) {
+  // admin_academia_alumnos todavía no existe en instalaciones viejas: usamos el resumen financiero
+  // como respaldo para no romper la página (solo trae los campos de roster que necesitamos).
+  if (alumnos === null) {
+    const { data } = await supabase.rpc("admin_academia_resumen", turmaId ? { p_turma_id: turmaId } : {});
+    alumnos = ((data as { alumnos?: Alumno[] } | null)?.alumnos ?? null) as Alumno[] | null;
+  }
+
+  if (alumnos === null) {
     return (
       <>
-        <Titulo titulo="Academia presencial" sub="Alumnos activos, cobros mensuales y facturación." />
+        <Titulo titulo="Alumnos y turmas" sub="Academia presencial: roster de alumnos agrupados por turma." />
         <Vacio>
-          Todavía no está lista esta parte: corré supabase/academia-presencial.sql y supabase/academia-turmas.sql en
-          el SQL Editor de Supabase (una sola vez cada uno) y recargá esta página.
+          Todavía no está lista esta parte: corré supabase/academia-presencial.sql, supabase/academia-turmas.sql y
+          supabase/academia-financeiro.sql en el SQL Editor de Supabase (una sola vez cada uno) y recargá esta página.
         </Vacio>
       </>
     );
   }
 
-  const periodoActual = new Date().toLocaleDateString("es-PY", { month: "long", year: "numeric" });
+  const activos = alumnos.filter((a) => a.activo).length;
+  const facturacionEsperada = alumnos.filter((a) => a.activo).reduce((s, a) => s + a.plan_valor, 0);
   const turmaActual = turmaId ? turmas.find((t) => t.id === turmaId) : null;
 
   return (
     <>
       <Titulo
-        titulo="Academia presencial"
-        sub={`${turmaActual ? `Turma "${turmaActual.nome}" — ` : ""}Alumnos activos, cobros de ${periodoActual} y facturación. El pago se registra a mano (transferencia, alias, efectivo) — no hay cobro automático por tarjeta todavía.`}
+        titulo="Alumnos y turmas"
+        sub={`${turmaActual ? `Turma "${turmaActual.nome}" — ` : ""}Roster de la academia presencial. Para cobros y facturación, usá Financiero.`}
         derecha={
-          <form action={generarCobrosDelMes}>
-            <button className="inline-flex items-center justify-center rounded-full bg-panel-ink px-4 py-2 text-sm font-medium text-white transition hover:opacity-85">
-              Generar cobros de este mes
-            </button>
-          </form>
+          <Link
+            href={turmaId ? `/panel/academia/financeiro?turma=${turmaId}` : "/panel/academia/financeiro"}
+            className="inline-flex items-center justify-center rounded-full bg-panel-ink px-4 py-2 text-sm font-medium text-white transition hover:opacity-85"
+          >
+            Ver financiero →
+          </Link>
         }
       />
 
@@ -123,12 +112,11 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ turma?: str
         </div>
       )}
 
-      <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Dato valor={res.activos} etiqueta="Alumnos activos" />
-        <Dato valor={fmtGs(res.facturacion_esperada)} etiqueta="Facturación esperada" />
-        <Dato valor={fmtGs(res.cobrado_periodo)} etiqueta="Cobrado este mes" tono="ok" />
-        <Dato valor={fmtGs(res.pendiente_periodo)} etiqueta="Pendiente este mes" tono={res.pendiente_periodo > 0 ? "aviso" : "neutro"} />
-        <Dato valor={res.atrasados} etiqueta="Cobros atrasados" tono={res.atrasados > 0 ? "aviso" : "neutro"} />
+      <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Dato valor={activos} etiqueta="Alumnos activos" />
+        <Dato valor={alumnos.length - activos} etiqueta="Alumnos inactivos" />
+        <Dato valor={turmas.filter((t) => t.activo).length} etiqueta="Turmas activas" nota={`${turmas.length} en total`} />
+        <Dato valor={fmtGs(facturacionEsperada)} etiqueta="Facturación esperada / mes" />
       </div>
 
       <Seccion titulo="Turmas" sub="Cada turma agrupa alumnos que empezaron en una fecha distinta.">
@@ -190,78 +178,45 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ turma?: str
         </details>
       </Seccion>
 
-      <Seccion titulo="Alumnos" sub={`${res.alumnos.length} en total (activos e inactivos).`}>
-        {res.alumnos.length === 0 ? (
+      <Seccion titulo="Alumnos" sub={`${alumnos.length} en total (activos e inactivos).`}>
+        {alumnos.length === 0 ? (
           <Vacio>Todavía no cargaste ningún alumno{turmaActual ? " en esta turma" : ""}.</Vacio>
         ) : (
-          <Tabla cabeceras={["Alumno", "Turma", "WhatsApp", "Cuota", "Vence", "Estado", "Acciones"]}>
-            {res.alumnos.map((a) => {
-              const atrasado = Boolean(a.cobro_id && !a.pagado_at && a.vence_at && a.vence_at < hoy());
-              return (
-                <tr key={a.id} className={a.activo ? "" : "opacity-50"}>
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{a.name}</p>
-                    {a.notes && <p className="text-xs text-panel-faint">{a.notes}</p>}
-                  </td>
-                  <td className="px-4 py-3 text-panel-muted">
-                    {a.turma_nome ? <Pildora>{a.turma_nome}</Pildora> : <span className="text-panel-faint">—</span>}
-                  </td>
-                  <td className="px-4 py-3 text-panel-muted">{a.phone ?? "—"}</td>
-                  <td className="px-4 py-3 tabular-nums text-panel-muted">{fmtGs(a.plan_valor)}</td>
-                  <td className="px-4 py-3 text-panel-muted">{a.vence_at ? new Date(a.vence_at).toLocaleDateString("es-PY") : "—"}</td>
-                  <td className="px-4 py-3">
-                    {!a.activo ? (
-                      <Pildora>Inactivo</Pildora>
-                    ) : !a.cobro_id ? (
-                      <Pildora>Sin generar</Pildora>
-                    ) : a.pagado_at ? (
-                      <Pildora tono="ok">Pagado{a.pago_metodo ? ` · ${a.pago_metodo}` : ""}</Pildora>
-                    ) : atrasado ? (
-                      <Pildora tono="aviso">Atrasado</Pildora>
-                    ) : (
-                      <Pildora tono="neutro">Pendiente</Pildora>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {a.cobro_id &&
-                        (a.pagado_at ? (
-                          <form action={desmarcarPago.bind(null, a.cobro_id)}>
-                            <button className="rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                              Desmarcar
-                            </button>
-                          </form>
-                        ) : (
-                          <form action={marcarPago.bind(null, a.cobro_id)} className="flex items-center gap-1.5">
-                            <input
-                              name="metodo"
-                              placeholder="transferencia"
-                              defaultValue="transferencia"
-                              className="w-28 rounded-full border border-panel-line-strong bg-panel-bg px-2.5 py-1.5 text-xs text-panel-ink outline-none focus:border-panel-accent"
-                            />
-                            <button className="rounded-full bg-panel-accent px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-85">
-                              Marcar pago
-                            </button>
-                          </form>
-                        ))}
-                      <form action={cambiarActivo.bind(null, a.id, !a.activo)}>
-                        <button className="rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                          {a.activo ? "Desactivar" : "Activar"}
-                        </button>
-                      </form>
-                      <details>
-                        <summary className="cursor-pointer select-none rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
-                          Editar
-                        </summary>
-                        <div className="mt-2 w-72 rounded-xl border border-panel-line bg-panel-surface p-4">
-                          <FormAlumno alumno={a} turmas={turmas} />
-                        </div>
-                      </details>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+          <Tabla cabeceras={["Alumno", "Turma", "WhatsApp", "Cuota", "Vence el día", "Estado", "Acciones"]}>
+            {alumnos.map((a) => (
+              <tr key={a.id} className={a.activo ? "" : "opacity-50"}>
+                <td className="px-4 py-3">
+                  <p className="font-medium">{a.name}</p>
+                  {a.notes && <p className="text-xs text-panel-faint">{a.notes}</p>}
+                </td>
+                <td className="px-4 py-3 text-panel-muted">
+                  {a.turma_nome ? <Pildora>{a.turma_nome}</Pildora> : <span className="text-panel-faint">—</span>}
+                </td>
+                <td className="px-4 py-3 text-panel-muted">{a.phone ?? "—"}</td>
+                <td className="px-4 py-3 tabular-nums text-panel-muted">{fmtGs(a.plan_valor)}</td>
+                <td className="px-4 py-3 text-panel-muted">{a.dia_vencimento}</td>
+                <td className="px-4 py-3">
+                  <Pildora tono={a.activo ? "ok" : "neutro"}>{a.activo ? "Activo" : "Inactivo"}</Pildora>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <form action={cambiarActivo.bind(null, a.id, !a.activo)}>
+                      <button className="rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
+                        {a.activo ? "Desactivar" : "Activar"}
+                      </button>
+                    </form>
+                    <details>
+                      <summary className="cursor-pointer select-none rounded-full border border-panel-line-strong px-3 py-1.5 text-xs font-medium text-panel-ink transition hover:bg-panel-surface">
+                        Editar
+                      </summary>
+                      <div className="mt-2 w-72 rounded-xl border border-panel-line bg-panel-surface p-4">
+                        <FormAlumno alumno={a} turmas={turmas} />
+                      </div>
+                    </details>
+                  </div>
+                </td>
+              </tr>
+            ))}
           </Tabla>
         )}
       </Seccion>

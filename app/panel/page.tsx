@@ -6,7 +6,7 @@ import { EVENTO } from "@/lib/config";
 
 type ResumenAcademia = { activos: number; facturacion_esperada: number; cobrado_periodo: number; pendiente_periodo: number; atrasados: number } | null;
 type ResumenCurso = { activos: number; compras_7d: number } | null;
-type ResumenEvento = { inscritos: number; entraron_whatsapp: number } | null;
+type ResumenEvento = { inscritos: number; entraron_whatsapp: number; no_entraron: number } | null;
 
 const fmtGs = (n: number) => `Gs. ${Math.round(n).toLocaleString("es-PY")}`;
 
@@ -31,11 +31,16 @@ async function Resumen() {
       <Titulo titulo="La Academia" sub="Curso digital, academia presencial y eventos, en un solo lugar." />
 
       <div className="mb-10">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold tracking-tight text-panel-ink">Academia presencial</h2>
-          <Link href="/panel/academia" className="text-sm font-medium text-panel-accent underline-offset-4 hover:underline">
-            Ver alumnos →
-          </Link>
+          <div className="flex gap-4">
+            <Link href="/panel/academia" className="text-sm font-medium text-panel-accent underline-offset-4 hover:underline">
+              Ver alumnos →
+            </Link>
+            <Link href="/panel/academia/financeiro" className="text-sm font-medium text-panel-accent underline-offset-4 hover:underline">
+              Ver financiero →
+            </Link>
+          </div>
         </div>
         {academia ? (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -79,7 +84,8 @@ async function Resumen() {
         {evento ? (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Dato valor={evento.inscritos} etiqueta="Inscritos" nota={`Meta: ${EVENTO.metaInscritos}`} />
-            <Dato valor={evento.entraron_whatsapp} etiqueta="Entraron al grupo" />
+            <Dato valor={evento.entraron_whatsapp} etiqueta="Entraron al grupo" tono="ok" />
+            <Dato valor={evento.no_entraron} etiqueta="Faltan entrar al grupo" tono={evento.no_entraron > 0 ? "aviso" : "neutro"} />
           </div>
         ) : (
           <Vacio>
