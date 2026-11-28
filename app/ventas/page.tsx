@@ -220,11 +220,12 @@ export default function VentasPage() {
         </Aparece>
       </section>
 
-      {/* Qué te llevás: tarjeta clara, para cortar el negro-y-verde corrido */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
+      {/* Qué te llevás: vidrio esmerilado, no cartulina blanca — deja intuir el negro de atrás */}
+      <section className="relative mx-auto max-w-6xl px-6 py-24">
+        <div aria-hidden="true" className="respirar absolute left-1/4 top-1/3 -z-10 h-72 w-72 rounded-full bg-accent/25 blur-[120px]" />
+        <div aria-hidden="true" className="absolute right-0 top-0 -z-10 h-64 w-64 rounded-full bg-cyan-400/15 blur-[110px]" />
         <Aparece>
-          <div className="relative overflow-hidden rounded-3xl bg-paper px-6 py-10 text-ink-paper sm:px-12 sm:py-14">
-            <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent/15 blur-[90px]" />
+          <div className="cristal-claro relative overflow-hidden rounded-3xl px-6 py-10 text-ink-paper sm:px-12 sm:py-14">
             <div className="relative grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
               <div>
                 <Eyebrow n={3} claro>
@@ -239,7 +240,7 @@ export default function VentasPage() {
               </div>
               <ul className="space-y-4">
                 {INCLUYE.map((i) => (
-                  <li key={i} className="flex items-start gap-3 rounded-xl border border-ink-paper/10 bg-white/50 p-4 text-sm leading-relaxed sm:text-base">
+                  <li key={i} className="chip-claro flex items-start gap-3 rounded-xl p-4 text-sm leading-relaxed sm:text-base">
                     <Check claro />
                     {i}
                   </li>
@@ -271,10 +272,11 @@ export default function VentasPage() {
         </div>
       </section>
 
-      {/* Quién es Aaron: segunda tarjeta clara, con foto real */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
+      {/* Quién es Aaron: segunda tarjeta en vidrio esmerilado, con foto real */}
+      <section className="relative mx-auto max-w-6xl px-6 py-24">
+        <div aria-hidden="true" className="respirar absolute right-1/4 bottom-0 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-[120px] [animation-delay:-2s]" />
         <Aparece>
-          <div className="grid items-center gap-0 overflow-hidden rounded-3xl bg-paper md:grid-cols-2">
+          <div className="cristal-claro grid items-center gap-0 overflow-hidden rounded-3xl md:grid-cols-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={FOTOS.clase} alt="Aaron dando una clase" width={912} height={1024} loading="lazy" className="h-full w-full object-cover object-[center_20%] md:aspect-[4/5]" />
             <div className="p-8 text-ink-paper sm:p-12">
