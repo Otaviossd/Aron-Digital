@@ -114,6 +114,13 @@ export default function VentasPage() {
 
         <div className="mx-auto grid max-w-6xl items-center gap-4 px-6 pb-10 pt-2 lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:pb-24 lg:pt-10">
           <div className="relative order-1 mx-auto w-full max-w-[15rem] sm:max-w-md lg:order-2 lg:max-w-none">
+            {/* Fondo: Aaron dando una clase a su público, para que la tarjeta no se vea vacía con una sola persona */}
+            <div aria-hidden="true" className="absolute inset-x-[-4%] inset-y-[6%] -z-10 overflow-hidden rounded-[2rem] sm:inset-y-[4%]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={FOTOS.auditorio} alt="" className="h-full w-full object-cover opacity-[0.38]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-bg/80" />
+              <div className="absolute inset-0 bg-gradient-to-r from-bg/40 via-transparent to-bg/40" />
+            </div>
             <div aria-hidden="true" className="respirar absolute left-1/2 top-[42%] h-[20rem] w-[20rem] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(57,255,126,.5),rgba(57,255,126,.2)_45%,rgba(57,255,126,.06)_72%,transparent)] lg:h-[34rem] lg:w-[34rem]" />
             <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute left-1/2 top-[40%] hidden h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 overflow-visible sm:block">
               <circle cx="50" cy="50" r="49.6" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="0.25" />
@@ -220,27 +227,34 @@ export default function VentasPage() {
         </Aparece>
       </section>
 
-      {/* Qué te llevás: vidrio esmerilado, no cartulina blanca — deja intuir el negro de atrás */}
-      <section className="relative mx-auto max-w-6xl px-6 py-24">
-        <div aria-hidden="true" className="respirar absolute left-1/4 top-1/3 -z-10 h-72 w-72 rounded-full bg-accent/25 blur-[120px]" />
-        <div aria-hidden="true" className="absolute right-0 top-0 -z-10 h-64 w-64 rounded-full bg-cyan-400/15 blur-[110px]" />
+      {/* Qué te llevás: tarjeta clara, para cortar el negro-y-verde corrido */}
+      <section className="mx-auto max-w-6xl px-6 py-24">
         <Aparece>
-          <div className="cristal-claro relative overflow-hidden rounded-3xl px-6 py-10 text-ink-paper sm:px-12 sm:py-14">
-            <div className="relative grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-              <div>
-                <Eyebrow n={3} claro>
-                  Qué te llevás
-                </Eyebrow>
-                <h2 className="fuente-display text-[clamp(2rem,5vw,3rem)]">
-                  Por US${PRECOS.trial.valor}, <span style={{ color: "#1a7a3e" }}>entrás de verdad.</span>
-                </h2>
-                <p className="mt-4 max-w-md leading-relaxed text-muted-paper">
-                  No es una demo ni un video de muestra: es la misma plataforma que usan los alumnos del curso completo.
-                </p>
+          <div className="relative overflow-hidden rounded-3xl bg-paper px-6 py-10 text-ink-paper sm:px-12 sm:py-14">
+            <div className="relative grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-stretch">
+              <div className="flex flex-col">
+                <div>
+                  <Eyebrow n={3} claro>
+                    Qué te llevás
+                  </Eyebrow>
+                  <h2 className="fuente-display text-[clamp(2rem,5vw,3rem)]">
+                    Por US${PRECOS.trial.valor}, <span style={{ color: "#1a7a3e" }}>entrás de verdad.</span>
+                  </h2>
+                  <p className="mt-4 max-w-md leading-relaxed text-muted-paper">
+                    No es una demo ni un video de muestra: es la misma plataforma que usan los alumnos del curso completo.
+                  </p>
+                </div>
+                {/* Foto real, para que la columna no quede vacía frente al checklist */}
+                <div className="relative mt-6 h-48 overflow-hidden rounded-2xl sm:h-56 lg:h-auto lg:flex-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={FOTOS.auditorio} alt="Aaron dando una clase presencial" className="absolute inset-0 h-full w-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
+                  <p className="absolute bottom-3 left-4 right-4 text-xs font-medium text-white/90">Aaron en una de sus clases presenciales</p>
+                </div>
               </div>
               <ul className="space-y-4">
                 {INCLUYE.map((i) => (
-                  <li key={i} className="chip-claro flex items-start gap-3 rounded-xl p-4 text-sm leading-relaxed sm:text-base">
+                  <li key={i} className="flex items-start gap-3 rounded-xl border border-ink-paper/10 bg-white/50 p-4 text-sm leading-relaxed sm:text-base">
                     <Check claro />
                     {i}
                   </li>
@@ -272,11 +286,10 @@ export default function VentasPage() {
         </div>
       </section>
 
-      {/* Quién es Aaron: segunda tarjeta en vidrio esmerilado, con foto real */}
-      <section className="relative mx-auto max-w-6xl px-6 py-24">
-        <div aria-hidden="true" className="respirar absolute right-1/4 bottom-0 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-[120px] [animation-delay:-2s]" />
+      {/* Quién es Aaron: segunda tarjeta clara, con foto real */}
+      <section className="mx-auto max-w-6xl px-6 py-24">
         <Aparece>
-          <div className="cristal-claro grid items-center gap-0 overflow-hidden rounded-3xl md:grid-cols-2">
+          <div className="grid items-center gap-0 overflow-hidden rounded-3xl bg-paper md:grid-cols-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={FOTOS.clase} alt="Aaron dando una clase" width={912} height={1024} loading="lazy" className="h-full w-full object-cover object-[center_20%] md:aspect-[4/5]" />
             <div className="p-8 text-ink-paper sm:p-12">
