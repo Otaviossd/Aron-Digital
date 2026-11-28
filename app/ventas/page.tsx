@@ -101,10 +101,10 @@ export default function VentasPage() {
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
         </div>
 
-        <nav className="hero-in mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <nav className="hero-in mx-auto flex max-w-6xl items-center justify-between px-6 py-4 lg:py-6">
           <span className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-lno.png" alt="" width={36} height={36} className="h-9 w-9 rounded-[11px]" />
+            <img src="/logo-lno.png" alt="" width={36} height={36} className="h-8 w-8 rounded-[11px] lg:h-9 lg:w-9" />
             <span className="text-sm font-semibold tracking-tight">La Nueva Ola Academy</span>
           </span>
           <Link href="/entrar" className="text-sm text-muted transition hover:text-ink">
@@ -112,44 +112,9 @@ export default function VentasPage() {
           </Link>
         </nav>
 
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-16 pt-6 lg:grid-cols-[1.05fr_.95fr] lg:pb-24 lg:pt-10">
-          <div className="hero-in cristal relative order-2 overflow-hidden rounded-3xl p-7 sm:p-10 lg:order-1" style={{ ["--d" as string]: "80ms" }}>
-            <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
-            <p className="hero-in mb-5 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent" style={{ ["--d" as string]: "200ms" }}>
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-              </span>
-              Probalo vos mismo · solo US${PRECOS.trial.valor}
-            </p>
-            <h1 className="hero-in fuente-display text-[clamp(2.4rem,6.5vw,4.6rem)]" style={{ ["--d" as string]: "280ms" }}>
-              Experimentá el curso <span className="texto-luz">por US${PRECOS.trial.valor}.</span>
-            </h1>
-            <p className="hero-in mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg" style={{ ["--d" as string]: "380ms" }}>
-              Entrá ya a la plataforma del curso de Aaron Dalla Rosa, barbero educador internacional, y mirá por tu cuenta cómo enseña — por dentro, con tu propio acceso.
-            </p>
-            <div className="hero-in mt-8 flex flex-wrap items-center gap-4" style={{ ["--d" as string]: "480ms" }}>
-              <a href="#comprar" className={`${ui.boton} w-full sm:w-auto sm:px-8 sm:py-3.5`}>
-                Experimentar por US${PRECOS.trial.valor}
-              </a>
-              <a href="#por-dentro" className="px-2 py-3 text-sm font-medium text-muted transition hover:text-ink">
-                Ver el curso por dentro ↓
-              </a>
-            </div>
-            <ul className="hero-in mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-sm text-muted" style={{ ["--d" as string]: "580ms" }}>
-              {["Acceso inmediato", "Sin mensualidades", "Pasá al curso completo cuando quieras"].map((x) => (
-                <li key={x} className="flex items-center gap-2">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M5 12.5l4.5 4.5L19 7.5" />
-                  </svg>
-                  {x}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
-            <div aria-hidden="true" className="respirar absolute left-1/2 top-[42%] h-[34rem] w-[34rem] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(57,255,126,.5),rgba(57,255,126,.2)_45%,rgba(57,255,126,.06)_72%,transparent)]" />
+        <div className="mx-auto grid max-w-6xl items-center gap-4 px-6 pb-10 pt-2 lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:pb-24 lg:pt-10">
+          <div className="relative order-1 mx-auto w-full max-w-[15rem] sm:max-w-md lg:order-2 lg:max-w-none">
+            <div aria-hidden="true" className="respirar absolute left-1/2 top-[42%] h-[20rem] w-[20rem] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(57,255,126,.5),rgba(57,255,126,.2)_45%,rgba(57,255,126,.06)_72%,transparent)] lg:h-[34rem] lg:w-[34rem]" />
             <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute left-1/2 top-[40%] hidden h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 overflow-visible sm:block">
               <circle cx="50" cy="50" r="49.6" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="0.25" />
               <circle cx="50" cy="50" r="49.6" fill="none" stroke="#39ff7e" strokeWidth="0.5" strokeLinecap="round" strokeDasharray="34 278" className="anillo-giro" />
@@ -161,18 +126,53 @@ export default function VentasPage() {
               width={900}
               height={1500}
               fetchPriority="high"
-              className="hero-foto foto-fundida relative z-10 mx-auto h-auto max-h-[42rem] w-auto max-w-full object-contain"
+              className="hero-foto foto-fundida relative z-10 mx-auto h-auto max-h-[16rem] w-auto max-w-full object-contain sm:max-h-[24rem] lg:max-h-[42rem]"
             />
             <VideoHero url={process.env.NEXT_PUBLIC_VIDEO_VENTAS} />
             {/* Etiqueta de precio, bien grande y clavada sobre la foto */}
             <a
               href="#comprar"
-              className="hero-in absolute -right-1 top-6 z-20 flex -rotate-6 flex-col items-center rounded-2xl border-2 border-black/20 bg-accent px-5 py-3 text-black shadow-[0_18px_45px_-10px_rgba(57,255,126,.75)] transition hover:rotate-0 sm:right-4"
+              className="hero-in absolute -right-1 top-3 z-20 flex -rotate-6 flex-col items-center rounded-xl border-2 border-black/20 bg-accent px-3 py-1.5 text-black shadow-[0_18px_45px_-10px_rgba(57,255,126,.75)] transition hover:rotate-0 sm:right-4 sm:top-6 sm:rounded-2xl sm:px-5 sm:py-3"
               style={{ ["--d" as string]: "160ms" }}
             >
-              <span className="text-[10px] font-bold uppercase tracking-wider">Entrá por</span>
-              <span className="fuente-display text-4xl leading-none sm:text-5xl">US${PRECOS.trial.valor}</span>
+              <span className="text-[8px] font-bold uppercase tracking-wider sm:text-[10px]">Entrá por</span>
+              <span className="fuente-display text-xl leading-none sm:text-4xl lg:text-5xl">US${PRECOS.trial.valor}</span>
             </a>
+          </div>
+
+          <div className="hero-in cristal relative order-2 overflow-hidden rounded-3xl p-5 sm:p-10 lg:order-1" style={{ ["--d" as string]: "80ms" }}>
+            <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
+            <p className="hero-in mb-3 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent sm:mb-5" style={{ ["--d" as string]: "200ms" }}>
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+              </span>
+              Probalo vos mismo · solo US${PRECOS.trial.valor}
+            </p>
+            <h1 className="hero-in fuente-display text-[clamp(2rem,6.5vw,4.6rem)]" style={{ ["--d" as string]: "280ms" }}>
+              Experimentá el curso <span className="texto-luz">por US${PRECOS.trial.valor}.</span>
+            </h1>
+            <p className="hero-in mt-3 max-w-lg text-base leading-relaxed text-muted sm:mt-5 sm:text-lg">
+              Entrá ya a la plataforma del curso de Aaron Dalla Rosa, barbero educador internacional, y mirá por tu cuenta cómo enseña — por dentro, con tu propio acceso.
+            </p>
+            <div className="hero-in mt-5 flex flex-wrap items-center gap-4 sm:mt-8" style={{ ["--d" as string]: "480ms" }}>
+              <a href="#comprar" className={`${ui.boton} w-full sm:w-auto sm:px-8 sm:py-3.5`}>
+                Experimentar por US${PRECOS.trial.valor}
+              </a>
+              <a href="#por-dentro" className="px-2 py-3 text-sm font-medium text-muted transition hover:text-ink">
+                Ver el curso por dentro ↓
+              </a>
+            </div>
+            <ul className="hero-in mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-sm text-muted sm:mt-7" style={{ ["--d" as string]: "580ms" }}>
+              {["Acceso inmediato", "Sin mensualidades", "Pasá al curso completo cuando quieras"].map((x) => (
+                <li key={x} className="flex items-center gap-2">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                  {x}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
