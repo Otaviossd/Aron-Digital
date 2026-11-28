@@ -19,9 +19,8 @@ export const DIAS_UPGRADE_TRIAL = 3;
 export const CHECKOUT_URLS = {
   anual: "https://pay.hotmart.com/L108130682Q?off=snaqp8m9&checkoutMode=10",
   vitalicio: "https://pay.hotmart.com/L108130682Q?off=xz9l3slm&checkoutMode=10",
-  // Oferta nueva del funil de US$1: todavía no existe en la Hotmart. Apenas Otávio la cree, pone acá
-  // el código (u el link entero) en NEXT_PUBLIC_HOTMART_URL_TRIAL en la Vercel y queda activo solo.
-  trial: process.env.NEXT_PUBLIC_HOTMART_URL_TRIAL || null,
+  // Oferta del funil de US$1 (código 07w3uzmy).
+  trial: process.env.NEXT_PUBLIC_HOTMART_URL_TRIAL || "https://pay.hotmart.com/L108130682Q?off=07w3uzmy&checkoutMode=10",
   promo: "https://pay.hotmart.com/L108130682Q?off=zpu4tvlu&checkoutMode=10",
 } as const;
 
