@@ -54,6 +54,24 @@ export const WHATSAPP_GRUPO_URL =
 export const WHATSAPP_ALUMNOS_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_ALUMNOS_URL || "https://chat.whatsapp.com/HXl5PCWAVzUKxLkN8ZiaN8";
 
+// Clase gratuita presencial en la LNO Academy (20/12/2026): grupo de WhatsApp para quien se inscribe.
+// Para cambiarlo sin tocar el código: NEXT_PUBLIC_WHATSAPP_EVENTO_URL en Vercel.
+export const WHATSAPP_EVENTO_URL =
+  process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_URL || "https://chat.whatsapp.com/B4wYyWa1Lfj0pvgbkY93yg";
+
+// Datos de la clase gratuita presencial. Para mover la fecha o el cupo, cambiar solo acá.
+export const EVENTO = {
+  slug: "clase-gratis-2026-12-20",
+  fecha: "2026-12-20",
+  fechaTexto: "Domingo 20 de diciembre",
+  hora: "9:00",
+  horaTexto: "9:00 hs (Paraguay)",
+  lugar: "LNO Academy",
+  direccionTexto: "LNO Academy",
+  mapsUrl: "https://maps.app.goo.gl/Qx9Zmmi625sPqdpx7?g_st=iw",
+  metaInscritos: 500,
+} as const;
+
 // Soporte al alumno. Para cambiar el email sin tocar el código: NEXT_PUBLIC_SUPPORT_EMAIL en Vercel.
 export const SOPORTE_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "soportelnoacademy@gmail.com";
 
@@ -75,6 +93,7 @@ export const PAGINAS = [
   { nombre: "Gracias: pago pendiente", ruta: "/gracias/pendiente", detalle: "Hotmart > URL para Compras a la espera de pago", lista: true },
   { nombre: "Gracias: pago en análisis", ruta: "/gracias/analisis", detalle: "Hotmart > URL para Compras a la Espera del Análisis de Crédito", lista: true },
   { nombre: "Acceso de alumnos", ruta: "/entrar", detalle: "Login de la área de miembros (link para la Hotmart: área de miembros externa)", lista: true },
+  { nombre: "Clase gratis presencial (20/12)", ruta: "/clase-gratis", detalle: "Inscripción con nombre, email y WhatsApp para la clase gratuita en la LNO Academy; al anotarse entra al grupo de WhatsApp del evento", lista: true },
 ] as const;
 
 // Módulo extra (order bump / venta posterior dentro del área de alumnos). Un solo producto en la Hotmart.

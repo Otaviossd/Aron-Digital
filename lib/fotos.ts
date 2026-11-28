@@ -15,6 +15,7 @@ export const FOTOS = {
   sobre: "/aaron/clase.jpg", // sección "Quién es Aaron"
   entrar: "/aaron/espalda.jpg", // pantalla de acceso
   aulas: "/aaron/portada.jpg", // portada del área del alumno
+  academiaFachada: "/academia/fachada.jpg", // foto de la LNO Academy (salón, sillas Viggo, logo en la pared)
 } as const;
 
 // Fotos que se rotan como fondo de las portadas de módulo que no tienen imagen propia.
