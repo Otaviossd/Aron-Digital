@@ -46,7 +46,7 @@ export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "114502186
 // Grupo de WhatsApp da lista de espera (link de convite sem os parâmetros de rastreio do compartilhamento).
 // Para trocar sem mexer no código, defina NEXT_PUBLIC_WHATSAPP_GROUP_URL na Vercel.
 export const WHATSAPP_GRUPO_URL =
-  process.env.NEXT_PUBLIC_WHATSAPP_GROUP_URL || "https://chat.whatsapp.com/B4wYyWa1Lfj0pvgbkY93yg";
+  process.env.NEXT_PUBLIC_WHATSAPP_GROUP_URL || "https://chat.whatsapp.com/GdK83P65Kbq38pS0eSwKeX";
 
 // Grupo de WhatsApp de los ALUMNOS (quienes ya compraron). Distinto del grupo de la lista de espera.
 // Para cambiarlo sin tocar el código: NEXT_PUBLIC_WHATSAPP_ALUMNOS_URL en Vercel.
@@ -56,7 +56,7 @@ export const WHATSAPP_ALUMNOS_URL =
 // Clase gratuita presencial en la LNO Academy (20/12/2026): grupo de WhatsApp para quien se inscribe.
 // Para cambiarlo sin tocar el código: NEXT_PUBLIC_WHATSAPP_EVENTO_URL en Vercel.
 export const WHATSAPP_EVENTO_URL =
-  process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_URL || "https://chat.whatsapp.com/B4wYyWa1Lfj0pvgbkY93yg";
+  process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_URL || "https://chat.whatsapp.com/GdK83P65Kbq38pS0eSwKeX";
 
 // Datos de la clase gratuita presencial. Para mover la fecha o el cupo, cambiar solo acá.
 export const EVENTO = {
