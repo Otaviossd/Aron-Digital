@@ -109,7 +109,9 @@ export const getMemberData = cache(async function getMemberData() {
     const lesIncluido = new Map(((lesFlagsRaw ?? []) as { id: string; incluido_en_prueba: boolean }[]).map((x) => [x.id, x.incluido_en_prueba]));
     const ahora = new Date(Date.now() - 1000).toISOString();
     const en = (incluido: boolean) => ({ unlock_at: incluido ? ahora : null, is_unlocked: incluido });
-    modulos = modulos.map((m) => ({ ...m, ...en(modIncluido.get(m.id) === true) }));
+    // Un módulo se abre en la prueba si está incluido entero o si tiene al menos una clase incluida.
+    const modConClase = new Set(aulas.filter((a) => lesIncluido.get(a.id) === true).map((a) => a.module_id));
+    modulos = modulos.map((m) => ({ ...m, ...en(modIncluido.get(m.id) === true || modConClase.has(m.id)) }));
     aulas = aulas.map((a) => ({ ...a, ...en(modIncluido.get(a.module_id) === true || lesIncluido.get(a.id) === true) }));
   }
   const completadas = new Set(((progresoRaw ?? []) as { lesson_id: string }[]).map((p) => p.lesson_id));
