@@ -51,7 +51,7 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
       <div className="rounded-2xl border border-accent/30 bg-accent/[0.06] p-6">
         <p className="text-lg font-semibold tracking-tight">¡Listo, {name.split(" ")[0]}! Tu lugar está reservado.</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Último paso: entrá al grupo de WhatsApp de la clase. Ahí avisamos la dirección exacta, el horario y todo lo del sorteo de las Viggo.
+          Último paso: entrá al grupo de WhatsApp de la clase. Ahí avisamos la dirección exacta y el horario. Acordate: el sorteo de las Viggo es solo para quienes estén presentes en la clase.
         </p>
         <a
           href={WHATSAPP_EVENTO_URL}
@@ -133,7 +133,7 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
       </button>
       {errorCampo === "server" && <p className="mt-1 text-sm text-red-400">No pudimos guardar tu inscripción. Probá de nuevo.</p>}
       <p className="mt-3 text-xs leading-relaxed text-faint">
-        Es gratis. Usamos tu WhatsApp solo para avisarte de la clase y del sorteo.
+        Es gratis. El sorteo de máquinas es solo para quienes vengan a la clase. Usamos tu WhatsApp solo para avisarte de la clase y del sorteo.
       </p>
     </form>
   );

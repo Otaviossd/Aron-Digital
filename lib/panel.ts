@@ -41,7 +41,7 @@ export function mensajeCobro(c: { nombre: string; periodo: string; valor: number
 }
 
 export function mensajeInvitacionGrupo(nombre: string) {
-  return `Hola ${primerNombre(nombre)}! Te anotaste para la clase gratis de barbería del ${EVENTO.fechaTexto.toLowerCase()} a las ${EVENTO.horaTexto} en ${EVENTO.lugar}. Entrá al grupo de WhatsApp para recibir la ubicación y las novedades del sorteo: ${WHATSAPP_EVENTO_URL}`;
+  return `Hola ${primerNombre(nombre)}! Te anotaste para la clase gratis de barbería del ${EVENTO.fechaTexto.toLowerCase()} a las ${EVENTO.horaTexto} en ${EVENTO.lugar}. Entrá al grupo de WhatsApp para recibir la ubicación y las novedades. Acordate: el sorteo de máquinas es solo para quienes estén presentes en la clase. ${WHATSAPP_EVENTO_URL}`;
 }
 
 // Texto de búsqueda seguro para los filtros .or()/.ilike() de PostgREST.

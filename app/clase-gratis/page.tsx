@@ -24,7 +24,7 @@ const PARA_QUIEN = [
 const INCLUYE = [
   { t: "Cortes exclusivos, en vivo", d: "Aaron corta en vivo, en frente tuyo, técnicas que no enseña en redes." },
   { t: "Brindes para todos", d: "Regalos para quienes vengan a la clase." },
-  { t: "Sorteo de máquinas Viggo", d: "Entrás en el sorteo de máquinas de la marca, con equipamiento Viggo." },
+  { t: "Sorteo de máquinas Viggo", d: "Se sortean entre las personas que estén presentes en la clase. Si no venís, no participás." },
   { t: "Grupo exclusivo de WhatsApp", d: "Ahí avisamos la dirección exacta, el horario y todo lo del día del evento." },
 ];
 
@@ -61,8 +61,15 @@ export default function ClaseGratisPage() {
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
               Una clase presencial y gratuita en la LNO Academy, para quien recién empieza y para quien ya corta y
-              quiere profesionalizarse. Hay brindes para todos y sorteamos máquinas Viggo entre los presentes.
+              quiere profesionalizarse. Hay brindes para todos y sorteamos máquinas Viggo.
             </p>
+
+            <div className="mt-5 max-w-lg rounded-2xl border border-accent/40 bg-accent/10 px-5 py-4">
+              <p className="text-base font-semibold tracking-tight text-accent">🎁 El sorteo es solo para quienes estén presentes.</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                Anotarte no alcanza: los ganadores se sortean en la clase, entre las personas que estén en la sala. Si no venís el {EVENTO.fechaTexto.toLowerCase()}, no participás.
+              </p>
+            </div>
 
             <div className="mt-6 flex flex-wrap gap-3 text-sm">
               <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
@@ -109,7 +116,7 @@ export default function ClaseGratisPage() {
             </div>
             <div className="cristal absolute -top-4 right-4 z-20 flotar-lento rounded-2xl px-4 py-3 text-sm sm:-right-4">
               <p className="text-sm font-medium">Sorteo de máquinas</p>
-              <p className="text-xs text-muted">Viggo, entre los presentes</p>
+              <p className="text-xs font-medium text-accent">Solo para los presentes</p>
             </div>
           </div>
         </div>
