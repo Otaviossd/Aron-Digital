@@ -320,6 +320,3 @@ button, a, summary { -webkit-tap-highlight-color: transparent; }
   background-clip: text;
   color: transparent;
 }
-/* Mapa oscuro con tinte azul (solo visual; al tocarlo se ve normal) */
-.mapa-oscuro iframe { filter: grayscale(1) invert(0.92) contrast(0.95) hue-rotate(185deg) saturate(1.6); transition: filter 0.3s; }
-.mapa-oscuro:hover iframe { filter: none; }

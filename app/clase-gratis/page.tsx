@@ -8,7 +8,7 @@ import { FOTOS } from "@/lib/fotos";
 
 export const metadata: Metadata = {
   title: `Clase gratis presencial · ${EVENTO.fechaTexto} | ${BRAND}`,
-  description: `Clase gratuita y presencial en la LNO Academy: cortes exclusivos en vivo, brindes y sorteo de máquinas Viggo. Para quien recién empieza y para quien ya corta y quiere profesionalizarse.`,
+  description: `Clase gratuita y presencial en la LNO Academy: cortes exclusivos en vivo, comida y sorteo de 3 máquinas Viggo, tijeras y capa. Gratis: solo tenés que inscribirte. Para quien recién empieza y para quien ya corta y quiere profesionalizarse.`,
 };
 
 const PARA_QUIEN = [
@@ -22,6 +22,18 @@ const PARA_QUIEN = [
   },
 ];
 
+const PREMIOS = [
+  { t: "3 máquinas Viggo", d: "Equipamiento profesional de la marca." },
+  { t: "Tijeras", d: "Para empezar o mejorar tu kit." },
+  { t: "Capa", d: "Para trabajar como en una barbería de verdad." },
+];
+
+const PASOS = [
+  { t: "Inscribite gratis", d: "Con tu nombre, email y WhatsApp. No pagás nada." },
+  { t: "Entrá al grupo de WhatsApp", d: "Ahí te mandamos la dirección exacta y todos los avisos." },
+  { t: `Vení el ${EVENTO.fechaTexto.toLowerCase()}`, d: "Aprendé en vivo, comé con nosotros y participá del sorteo." },
+];
+
 const NUMEROS = [
   { n: "+2.500", t: "barberos formados por Aaron" },
   { n: "6", t: "países donde dio cursos presenciales" },
@@ -29,9 +41,9 @@ const NUMEROS = [
 ];
 
 const INCLUYE = [
-  { t: "Cortes exclusivos, en vivo", d: "Aaron corta en vivo, en frente tuyo, técnicas que no enseña en redes." },
-  { t: "Brindes para todos", d: "Regalos para quienes vengan a la clase." },
-  { t: "Sorteo de máquinas Viggo", d: "Se sortean entre las personas que estén presentes en la clase. Si no venís, no participás." },
+  { t: "Clase gratuita en vivo", d: "Aaron corta en vivo, en frente tuyo, técnicas que no enseña en redes, junto a otros profesores de la Academy." },
+  { t: "Comida y brindes", d: "Hay comida para todos y regalos para quienes vengan a la clase." },
+  { t: "Sorteo: 3 máquinas Viggo, tijeras y capa", d: "Solo para quienes se inscriban y vengan ese día. Si no venís, no participás." },
   { t: "Grupo exclusivo de WhatsApp", d: "Ahí avisamos la dirección exacta, el horario y todo lo del día del evento." },
 ];
 
@@ -60,14 +72,14 @@ export default function ClaseGratisPage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
               </span>
-              Clase 100% gratis · presencial
+              100% gratis · solo inscribite
             </p>
             <h1 className="fuente-display mt-3 text-[clamp(1.9rem,min(8.2vw,6.4svh),3.9rem)] lg:mt-5">
               Aprendé cortes <span className="texto-luz">exclusivos.</span> En vivo, con Aaron.
             </h1>
             <p className="mt-3 hidden max-w-md text-base leading-relaxed text-white/75 lg:block [@media(min-width:1024px)_and_(max-height:820px)]:hidden">
-              Una clase presencial en la LNO Academy para quien recién empieza y para quien ya corta y quiere
-              profesionalizarse. Brindes para todos y sorteo de máquinas Viggo.
+              Clase presencial y gratuita en la LNO Academy, con comida para todos. Para quien recién empieza y para quien ya
+              corta y quiere profesionalizarse.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium sm:text-sm lg:mt-6">
@@ -81,7 +93,7 @@ export default function ClaseGratisPage() {
             <div id="reservar" className="mt-4 max-w-md scroll-mt-6">
               <FormEvento id="hero" compacto />
               <p className="mt-2.5 text-[12px] font-medium leading-snug text-accent sm:text-[13px]">
-                🎁 El sorteo de máquinas Viggo es solo para quienes estén presentes en la clase.
+                🎁 Sorteamos 3 máquinas Viggo, tijeras y capa. Solo para quienes se inscriban y vengan.
               </p>
             </div>
           </div>
@@ -96,6 +108,66 @@ export default function ClaseGratisPage() {
             </p>
             <CuentaEvento fin={EVENTO.inicio} />
           </div>
+        </div>
+      </section>
+
+      {/* Sorteo */}
+      <section className="relative border-b border-white/10">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+          <Aparece>
+            <p className="inline-flex rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent">
+              Gratis para todos los que se inscriban
+            </p>
+            <h2 className="fuente-display mt-4 text-[clamp(1.9rem,5vw,3.2rem)]">
+              Sorteamos <span className="texto-luz">3 máquinas Viggo, tijeras y capa.</span>
+            </h2>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+              Para participar tenés que hacer dos cosas: <strong className="text-ink">inscribirte</strong> y{" "}
+              <strong className="text-ink">venir el día de la clase</strong>. El sorteo se hace en la sala, solo entre las personas
+              presentes.
+            </p>
+          </Aparece>
+          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            {PREMIOS.map((x, n) => (
+              <Aparece key={x.t} retraso={n * 80}>
+                <div className="cristal h-full rounded-2xl p-6">
+                  <p className="fuente-display text-[clamp(1.5rem,3vw,2.1rem)] text-accent">{x.t}</p>
+                  <p className="mt-2 text-sm leading-snug text-muted">{x.d}</p>
+                </div>
+              </Aparece>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Primera vez */}
+      <section className="relative border-b border-white/10 bg-white/[0.015]">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+          <Aparece>
+            <h2 className="fuente-display max-w-3xl text-[clamp(1.8rem,4.5vw,2.8rem)]">
+              Algo que <span className="texto-luz">nunca se hizo antes.</span> Y es la primera vez.
+            </h2>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+              Lo preparamos con mucho cariño, porque creemos que esta clase puede cambiarle la vida a quien venga. Va a haber
+              clase gratuita en vivo, comida y el sorteo. No cuesta nada: solo tenés que inscribirte y entrar al grupo de WhatsApp.
+            </p>
+          </Aparece>
+          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            {PASOS.map((x, n) => (
+              <Aparece key={x.t} retraso={n * 80}>
+                <div className="cristal h-full rounded-2xl p-6">
+                  <span className="mb-4 flex h-9 w-9 items-center justify-center rounded-xl border border-accent/30 bg-accent/10 text-sm font-semibold text-accent">
+                    {n + 1}
+                  </span>
+                  <h3 className="text-lg font-medium tracking-tight">{x.t}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{x.d}</p>
+                </div>
+              </Aparece>
+            ))}
+          </div>
+          <a href="#reservar" className="neon mt-10 inline-flex rounded-full px-8 py-3.5 text-sm font-semibold">
+            Quiero inscribirme gratis
+          </a>
         </div>
       </section>
 
@@ -124,24 +196,26 @@ export default function ClaseGratisPage() {
               />
             </Aparece>
             <Aparece retraso={90}>
-              <div className="mapa-oscuro relative h-72 overflow-hidden rounded-3xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)] sm:h-96 lg:h-full lg:min-h-[26rem]">
-                <iframe
-                  src={EVENTO.mapaEmbed}
-                  title="Mapa de la LNO Academy"
+              <a
+                href={EVENTO.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Abrir la ubicación de la LNO Academy en Google Maps"
+                className="group relative block h-72 overflow-hidden rounded-3xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)] sm:h-96 lg:h-full lg:min-h-[26rem]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/clase-gratis/mapa.jpg"
+                  alt="Mapa con la ubicación de la LNO Academy"
+                  width={790}
+                  height={1070}
                   loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="h-full w-full border-0"
-                  allowFullScreen
+                  className="h-full w-full object-cover object-[50%_88%] transition duration-500 group-hover:scale-[1.03]"
                 />
-                <a
-                  href={EVENTO.mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="neon absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
-                >
+                <span className="neon absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">
                   📍 Cómo llegar
-                </a>
-              </div>
+                </span>
+              </a>
             </Aparece>
           </div>
 
@@ -212,7 +286,7 @@ export default function ClaseGratisPage() {
               {EVENTO.fechaTexto}. <span className="texto-luz">En la LNO Academy.</span>
             </h2>
             <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted">
-              Cupos limitados: buscamos juntar a {EVENTO.metaInscritos} personas ese día. Anotate gratis y entrá al
+              Es gratis: solo tenés que inscribirte. Buscamos juntar a {EVENTO.metaInscritos} personas ese día. Anotate y entrá al
               grupo de WhatsApp del evento para recibir la dirección exacta y los avisos.
             </p>
             <div className="mx-auto mt-10 max-w-md text-left">
