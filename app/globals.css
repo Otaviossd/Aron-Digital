@@ -303,3 +303,23 @@ button, a, summary { -webkit-tap-highlight-color: transparent; }
   .aparece { opacity: 1 !important; transform: none !important; transition: none !important; }
   .brillo-boton::after { animation: none !important; display: none; }
 }
+
+
+/* Tema azul de la página de la clase gratis: cambia el acento verde por azul solo dentro de .tema-azul */
+.tema-azul { --accent: #3da9ff; }
+.tema-azul .neon {
+  background: linear-gradient(135deg, #2f6bff 0%, #3da9ff 100%);
+  color: #fff;
+  box-shadow: 0 10px 40px -10px rgba(47, 107, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.tema-azul .neon:hover { box-shadow: 0 14px 52px -8px rgba(61, 169, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.tema-azul .texto-luz {
+  background: linear-gradient(100deg, #3da9ff 0%, #9fd6ff 45%, #3da9ff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Mapa oscuro con tinte azul (solo visual; al tocarlo se ve normal) */
+.mapa-oscuro iframe { filter: grayscale(1) invert(0.92) contrast(0.95) hue-rotate(185deg) saturate(1.6); transition: filter 0.3s; }
+.mapa-oscuro:hover iframe { filter: none; }

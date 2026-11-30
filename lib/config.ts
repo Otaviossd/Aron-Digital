@@ -64,11 +64,15 @@ export const EVENTO = {
   fecha: "2026-12-20",
   fechaTexto: "Domingo 20 de diciembre",
   hora: "9:00",
+  inicio: "2026-12-20T09:00:00-03:00", // para la cuenta regresiva (hora de Paraguay)
   horaTexto: "9:00 hs (Paraguay)",
   lugar: "LNO Academy",
   direccionTexto: "LNO Academy",
   mapsUrl: "https://maps.app.goo.gl/Qx9Zmmi625sPqdpx7?g_st=iw",
   metaInscritos: 500,
+  // Mapa incrustado. Para fijar el pin exacto: Google Maps > Compartir > Insertar un mapa > copiar el src del iframe
+  // y ponerlo en NEXT_PUBLIC_EVENTO_MAPA_EMBED en Vercel. Sin eso se busca "LNO Academy" por nombre.
+  mapaEmbed: process.env.NEXT_PUBLIC_EVENTO_MAPA_EMBED || "https://www.google.com/maps?q=LNO+Academy+Ciudad+del+Este+Paraguay&output=embed",
 } as const;
 
 // Alias/CBU de transferencia para que los alumnos de la academia presencial paguen la cuota mensual

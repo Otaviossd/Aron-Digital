@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Rastreo from "@/components/Rastreo";
 import Aparece from "@/components/Aparece";
 import FormEvento from "@/components/FormEvento";
+import CuentaEvento from "@/components/evento/CuentaEvento";
 import { BRAND, EVENTO } from "@/lib/config";
 import { FOTOS } from "@/lib/fotos";
 
@@ -21,6 +22,12 @@ const PARA_QUIEN = [
   },
 ];
 
+const NUMEROS = [
+  { n: "+2.500", t: "barberos formados por Aaron" },
+  { n: "6", t: "países donde dio cursos presenciales" },
+  { n: "Aaron + equipo", t: "otros profesores de la Academy en la clase" },
+];
+
 const INCLUYE = [
   { t: "Cortes exclusivos, en vivo", d: "Aaron corta en vivo, en frente tuyo, técnicas que no enseña en redes." },
   { t: "Brindes para todos", d: "Regalos para quienes vengan a la clase." },
@@ -30,94 +37,123 @@ const INCLUYE = [
 
 export default function ClaseGratisPage() {
   return (
-    <main className="touch-pan-y overflow-x-clip">
+    <main className="tema-azul touch-pan-y overflow-x-clip bg-[#050B1F]">
       <Rastreo path="/clase-gratis" />
 
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden">
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <div className="rejilla absolute inset-0" />
-          <div className="luz respirar absolute -right-40 -top-24 h-[48rem] w-[48rem] [--luz:rgba(57,255,126,0.28)]" />
-          <div className="luz absolute -left-56 top-[26rem] h-[38rem] w-[38rem] [--luz:rgba(34,211,238,0.12)]" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
-        </div>
+      {/* Portada: todo (título, datos, formulario y cuenta regresiva) entra en una sola pantalla, en celular y en computador */}
+      <section className="relative flex min-h-[100svh] flex-col overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/clase-gratis/portada.jpg"
+          alt="Aaron, barbero educador, en la LNO Academy"
+          width={1672}
+          height={941}
+          fetchPriority="high"
+          className="absolute inset-x-0 top-0 h-[62svh] w-full object-cover object-[80%_top] lg:h-full lg:object-center"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,11,31,0)_0%,rgba(5,11,31,0)_28%,rgba(5,11,31,.88)_56%,#050B1F_70%)] lg:bg-[linear-gradient(90deg,#050B1F_0%,rgba(5,11,31,.9)_30%,rgba(5,11,31,.35)_55%,rgba(5,11,31,0)_75%),linear-gradient(to_top,#050B1F_0%,rgba(5,11,31,0)_22%)]" />
 
-        <nav className="mx-auto flex max-w-6xl items-center px-6 py-6">
-          <span className="text-sm font-semibold tracking-tight">{BRAND}</span>
-        </nav>
-
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-16 pt-6 lg:grid-cols-[1.05fr_.95fr] lg:pb-24 lg:pt-10">
-          <div className="cristal escalonado relative order-2 overflow-hidden rounded-3xl p-7 sm:p-10 lg:order-1">
-            <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
-            <p className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent">
+        <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-end px-5 pb-5 pt-[22svh] sm:px-6 lg:justify-center lg:pb-10 lg:pt-10">
+          <div className="max-w-xl">
+            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-[11px] font-medium text-accent sm:text-xs">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
               </span>
-              Clase 100% gratis · {EVENTO.fechaTexto}
+              Clase 100% gratis · presencial
             </p>
-            <h1 className="fuente-display text-[clamp(2.2rem,6vw,3.8rem)]">
+            <h1 className="fuente-display mt-3 text-[clamp(1.9rem,min(8.2vw,6.4svh),3.9rem)] lg:mt-5">
               Aprendé cortes <span className="texto-luz">exclusivos.</span> En vivo, con Aaron.
             </h1>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
-              Una clase presencial y gratuita en la LNO Academy, para quien recién empieza y para quien ya corta y
-              quiere profesionalizarse. Hay brindes para todos y sorteamos máquinas Viggo.
+            <p className="mt-3 hidden max-w-md text-base leading-relaxed text-white/75 lg:block [@media(min-width:1024px)_and_(max-height:820px)]:hidden">
+              Una clase presencial en la LNO Academy para quien recién empieza y para quien ya corta y quiere
+              profesionalizarse. Brindes para todos y sorteo de máquinas Viggo.
             </p>
 
-            <div className="mt-5 max-w-lg rounded-2xl border border-accent/40 bg-accent/10 px-5 py-4">
-              <p className="text-base font-semibold tracking-tight text-accent">🎁 El sorteo es solo para quienes estén presentes.</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted">
-                Anotarte no alcanza: los ganadores se sortean en la clase, entre las personas que estén en la sala. Si no venís el {EVENTO.fechaTexto.toLowerCase()}, no participás.
-              </p>
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3 text-sm">
-              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-                <span className="text-accent">📅</span>
-                <span className="font-medium">{EVENTO.fechaTexto}</span>
-              </div>
-              <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-                <span className="text-accent">⏰</span>
-                <span className="font-medium">{EVENTO.horaTexto}</span>
-              </div>
-              <a
-                href={EVENTO.mapsUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 underline-offset-4 hover:underline"
-              >
-                <span className="text-accent">📍</span>
-                <span className="font-medium">{EVENTO.lugar}</span>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium sm:text-sm lg:mt-6">
+              <span>📅 {EVENTO.fechaTexto}</span>
+              <span>⏰ {EVENTO.horaTexto}</span>
+              <a href={EVENTO.mapsUrl} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+                📍 {EVENTO.lugar}
               </a>
             </div>
 
-            <div id="reservar" className="mt-8 max-w-md scroll-mt-8">
-              <FormEvento id="hero" />
+            <div id="reservar" className="mt-4 max-w-md scroll-mt-6">
+              <FormEvento id="hero" compacto />
+              <p className="mt-2.5 text-[12px] font-medium leading-snug text-accent sm:text-[13px]">
+                🎁 El sorteo de máquinas Viggo es solo para quienes estén presentes en la clase.
+              </p>
             </div>
           </div>
+        </div>
 
-          <div className="relative order-1 mx-auto w-full max-w-md lg:order-2 lg:max-w-none">
-            <div
-              aria-hidden="true"
-              className="respirar absolute left-1/2 top-1/2 h-[30rem] w-[30rem] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(57,255,126,.45),rgba(57,255,126,.18)_45%,rgba(57,255,126,.05)_72%,transparent)]"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={FOTOS.academiaFachada}
-              alt="LNO Academy by Viggo"
-              width={958}
-              height={1280}
-              fetchPriority="high"
-              className="relative z-10 mx-auto h-auto max-h-[22rem] w-auto max-w-full rounded-3xl object-cover shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)] sm:max-h-[28rem] lg:max-h-[38rem]"
-            />
-            <div className="cristal absolute -bottom-5 left-4 z-20 flotar rounded-2xl px-4 py-3 text-sm sm:-left-4">
-              <p className="text-lg font-semibold tracking-tight text-accent">+{EVENTO.metaInscritos}</p>
-              <p className="text-xs text-muted">personas en la Academy</p>
-            </div>
-            <div className="cristal absolute -top-4 right-4 z-20 flotar-lento rounded-2xl px-4 py-3 text-sm sm:-right-4">
-              <p className="text-sm font-medium">Sorteo de máquinas</p>
-              <p className="text-xs font-medium text-accent">Solo para los presentes</p>
-            </div>
+        {/* Franja de cuenta regresiva */}
+        <div className="relative border-t border-accent/30 bg-[linear-gradient(90deg,#1b4fd6,#2f86ff)]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-2.5 sm:px-6 sm:py-3.5">
+            <p className="text-[11px] font-medium leading-tight sm:text-sm">
+              La clase
+              <br className="sm:hidden" /> empieza en:
+            </p>
+            <CuentaEvento fin={EVENTO.inicio} />
+          </div>
+        </div>
+      </section>
+
+      {/* Dónde es */}
+      <section className="relative border-b border-white/10">
+        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+          <Aparece>
+            <h2 className="fuente-display text-[clamp(1.8rem,4.5vw,2.8rem)]">
+              Dónde es. <span className="texto-luz">En la LNO Academy.</span>
+            </h2>
+            <p className="mt-3 max-w-xl text-muted">
+              Una academia hecha para enseñar barbería. Ese día Aaron va a estar con otros profesores de la Academy.
+            </p>
+          </Aparece>
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-2">
+            <Aparece>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={FOTOS.academiaFachada}
+                alt="LNO Academy by Viggo: salón con sillas Viggo"
+                width={958}
+                height={1280}
+                loading="lazy"
+                className="h-72 w-full rounded-3xl border border-white/10 object-cover object-center shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)] sm:h-96 lg:h-full lg:min-h-[26rem]"
+              />
+            </Aparece>
+            <Aparece retraso={90}>
+              <div className="mapa-oscuro relative h-72 overflow-hidden rounded-3xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)] sm:h-96 lg:h-full lg:min-h-[26rem]">
+                <iframe
+                  src={EVENTO.mapaEmbed}
+                  title="Mapa de la LNO Academy"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-full w-full border-0"
+                  allowFullScreen
+                />
+                <a
+                  href={EVENTO.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="neon absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+                >
+                  📍 Cómo llegar
+                </a>
+              </div>
+            </Aparece>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            {NUMEROS.map((x, n) => (
+              <Aparece key={x.t} retraso={n * 80}>
+                <div className="cristal h-full rounded-2xl p-6">
+                  <p className="fuente-display text-[clamp(1.7rem,3.4vw,2.4rem)] text-accent">{x.n}</p>
+                  <p className="mt-2 text-sm leading-snug text-muted">{x.t}</p>
+                </div>
+              </Aparece>
+            ))}
           </div>
         </div>
       </section>

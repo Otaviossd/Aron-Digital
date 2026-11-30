@@ -6,7 +6,11 @@ import { EVENTO, WHATSAPP_EVENTO_URL } from "@/lib/config";
 
 type Estado = "idle" | "enviando" | "listo" | "error";
 
-export default function FormEvento({ id = "evt" }: { id?: string }) {
+// compacto: sin etiquetas visibles (los placeholders las reemplazan) y campos más bajos, para que el
+// formulario entre junto con el título en una sola pantalla (hero de la página).
+export default function FormEvento({ id = "evt", compacto = false }: { id?: string; compacto?: boolean }) {
+  const etiqueta = compacto ? "sr-only" : "mb-2 block text-xs font-medium text-muted";
+  const campo = `w-full rounded-xl border border-white/15 bg-black/50 ${compacto ? "px-4 py-3" : "px-4 py-3.5"} text-base text-ink outline-none transition placeholder:text-faint focus:border-accent/70 focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_16%,transparent)]`;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -75,9 +79,9 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-3">
+    <form onSubmit={enviar} className={compacto ? "space-y-2.5" : "space-y-3"}>
       <div>
-        <label htmlFor={`${id}-name`} className="mb-2 block text-xs font-medium text-muted">
+        <label htmlFor={`${id}-name`} className={etiqueta}>
           Tu nombre
         </label>
         <input
@@ -87,13 +91,13 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
           autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Nombre y apellido"
-          className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-3.5 text-base text-ink outline-none transition placeholder:text-faint focus:border-accent/70 focus:shadow-[0_0_0_4px_rgba(57,255,126,.12)]"
+          placeholder={compacto ? "Tu nombre y apellido" : "Nombre y apellido"}
+          className={campo}
         />
         {errorCampo === "name" && <p className="mt-1.5 text-xs text-red-400">Escribí tu nombre.</p>}
       </div>
       <div>
-        <label htmlFor={`${id}-email`} className="mb-2 block text-xs font-medium text-muted">
+        <label htmlFor={`${id}-email`} className={etiqueta}>
           Tu email
         </label>
         <input
@@ -103,13 +107,13 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="tu@email.com"
-          className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-3.5 text-base text-ink outline-none transition placeholder:text-faint focus:border-accent/70 focus:shadow-[0_0_0_4px_rgba(57,255,126,.12)]"
+          placeholder={compacto ? "Tu email" : "tu@email.com"}
+          className={campo}
         />
         {errorCampo === "email" && <p className="mt-1.5 text-xs text-red-400">Ese email no parece válido.</p>}
       </div>
       <div>
-        <label htmlFor={`${id}-phone`} className="mb-2 block text-xs font-medium text-muted">
+        <label htmlFor={`${id}-phone`} className={etiqueta}>
           Tu WhatsApp (con código de país)
         </label>
         <input
@@ -119,8 +123,8 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
           autoComplete="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
-          placeholder="+595 981 234 567"
-          className="w-full rounded-xl border border-white/15 bg-black/50 px-4 py-3.5 text-base text-ink outline-none transition placeholder:text-faint focus:border-accent/70 focus:shadow-[0_0_0_4px_rgba(57,255,126,.12)]"
+          placeholder={compacto ? "Tu WhatsApp con código de país (+595…)" : "+595 981 234 567"}
+          className={campo}
         />
         {errorCampo === "phone" && <p className="mt-1.5 text-xs text-red-400">Poné tu WhatsApp con código de país (ej. +595...).</p>}
       </div>
@@ -132,9 +136,11 @@ export default function FormEvento({ id = "evt" }: { id?: string }) {
         {estado === "enviando" ? "Reservando..." : "Reservar mi lugar gratis"}
       </button>
       {errorCampo === "server" && <p className="mt-1 text-sm text-red-400">No pudimos guardar tu inscripción. Probá de nuevo.</p>}
+      {!compacto && (
       <p className="mt-3 text-xs leading-relaxed text-faint">
         Es gratis. El sorteo de máquinas es solo para quienes vengan a la clase. Usamos tu WhatsApp solo para avisarte de la clase y del sorteo.
       </p>
+      )}
     </form>
   );
 }
