@@ -49,3 +49,10 @@ test("códigos de oferta por defecto: la promo de US$25 se reconoce sin variable
   assert.equal(c?.promo, true);
   assert.equal(c?.extra, false);
 });
+
+test("la compra de US$1 (oferta 07w3uzmy) es plan trial y no una clase extra, sin variables de entorno", async () => {
+  const { entornoHotmart } = await import("./hotmart.ts");
+  const c = leerCompra({ data: { buyer: { email: "a@x.com" }, purchase: { transaction: "HP10", price: { value: 1 }, offer: { code: "07w3uzmy" } } } }, entornoHotmart({}));
+  assert.equal(c?.plan, "trial");
+  assert.equal(c?.extra, false);
+});
