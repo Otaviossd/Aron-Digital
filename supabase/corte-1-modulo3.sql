@@ -19,6 +19,13 @@ from (values
 join public.modules m on m.position = 3
 where l.module_id = m.id and l.position = v.pos;
 
+-- 1b) Nombres según el orden grabado: Parte 1 = Introducción al corte, y después Parte 2, 3... hasta la 9.
+update public.lessons l
+set title = case when l.position = 1 then 'Parte 1: Introducción al corte' else 'Parte ' || l.position end,
+    description = 'Corte 1, parte ' || l.position || ' de 9.'
+from public.modules m
+where l.module_id = m.id and m.position = 3 and l.position between 1 and 9;
+
 -- 2) Capas verticales (las imágenes están en /public/curso del sitio).
 update public.modules set cover_url = '/curso/modulo-3-corte-1.jpg' where position = 3;
 update public.modules set cover_url = '/curso/modulo-4-corte-2.jpg' where position = 4;
