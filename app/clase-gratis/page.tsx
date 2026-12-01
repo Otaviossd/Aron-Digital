@@ -8,7 +8,7 @@ import { FOTOS } from "@/lib/fotos";
 
 export const metadata: Metadata = {
   title: `Clase gratis presencial · ${EVENTO.fechaTexto} | ${BRAND}`,
-  description: `Clase gratuita y presencial en la LNO Academy: cortes exclusivos en vivo, comida y sorteo de 3 máquinas Viggo, tijeras y capa. Gratis: solo tenés que inscribirte. Para quien recién empieza y para quien ya corta y quiere profesionalizarse.`,
+  description: `Clase gratuita y presencial en la LNO Academy: cortes exclusivos en vivo y sorteo de 3 máquinas Viggo, tijeras y capa. Gratis: solo tenés que inscribirte. Para quien recién empieza y para quien ya corta y quiere profesionalizarse.`,
 };
 
 const PARA_QUIEN = [
@@ -42,7 +42,6 @@ const NUMEROS = [
 
 const INCLUYE = [
   { t: "Clase gratuita en vivo", d: "Aaron corta en vivo, en frente tuyo, técnicas que no enseña en redes, junto a otros profesores de la Academy." },
-  { t: "Comida y brindes", d: "Hay comida para todos y regalos para quienes vengan a la clase." },
   { t: "Sorteo: 3 máquinas Viggo, tijeras y capa", d: "Solo para quienes se inscriban y vengan ese día. Si no venís, no participás." },
   { t: "Grupo exclusivo de WhatsApp", d: "Ahí avisamos la dirección exacta, el horario y todo lo del día del evento." },
 ];
@@ -78,7 +77,7 @@ export default function ClaseGratisPage() {
               Aprendé cortes <span className="texto-luz">exclusivos.</span> En vivo, con Aaron.
             </h1>
             <p className="mt-3 hidden max-w-md text-base leading-relaxed text-white/75 lg:block [@media(min-width:1024px)_and_(max-height:820px)]:hidden">
-              Clase presencial y gratuita en la LNO Academy, con comida para todos. Para quien recién empieza y para quien ya
+              Clase presencial y gratuita en la LNO Academy. Para quien recién empieza y para quien ya
               corta y quiere profesionalizarse.
             </p>
 
@@ -149,7 +148,7 @@ export default function ClaseGratisPage() {
             </h2>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
               Lo preparamos con mucho cariño, porque creemos que esta clase puede cambiarle la vida a quien venga. Va a haber
-              clase gratuita en vivo, comida y el sorteo. No cuesta nada: solo tenés que inscribirte y entrar al grupo de WhatsApp.
+              clase gratuita en vivo y el sorteo. No cuesta nada: solo tenés que inscribirte y entrar al grupo de WhatsApp.
             </p>
           </Aparece>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
