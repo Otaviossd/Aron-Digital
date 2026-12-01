@@ -34,6 +34,7 @@ const ESCENAS: Escena[] = [
 const INCLUYE = [
   "El Módulo 1 completo: fundamentos de la barbería, de cero",
   "El arranque del Módulo 2, con clases reales filmadas paso a paso",
+  "Corte 01 (partes 1 y 2): cortes filmados completos, para ver cómo trabaja Aaron",
   "Acceso inmediato por email, apenas se acredita el pago",
   `${DIAS_UPGRADE_TRIAL} días para pasar al curso completo al precio de lanzamiento`,
   "Lo ves desde el celular, la tablet o la computadora, cuando quieras",
@@ -47,7 +48,7 @@ const NUMEROS = [
 ];
 
 const PREGUNTAS = [
-  { q: "¿Qué veo exactamente por US$1?", r: "El Módulo 1 completo (fundamentos de la barbería) y las primeras 2 clases del Módulo 2. El resto del curso queda bloqueado hasta que decidas pasar al acceso completo." },
+  { q: "¿Qué veo exactamente por US$1?", r: "El Módulo 1 completo (fundamentos de la barbería), las primeras 2 clases del Módulo 2 y las partes 1 y 2 del Corte 01. El resto del curso queda bloqueado hasta que decidas pasar al acceso completo." },
   { q: "¿Cuándo recibo el acceso?", r: "Apenas se confirma el pago te llega un email con un botón para entrar. Entrás con ese mismo email." },
   { q: "¿Y si quiero el curso completo?", r: `Tenés ${DIAS_UPGRADE_TRIAL} días desde que entrás para pasar al acceso vitalicio completo al precio de lanzamiento, con todos los bonos. Lo ves directo desde adentro de la plataforma.` },
   { q: "¿Es un pago único?", r: "Sí. No hay mensualidades ni renovaciones automáticas." },

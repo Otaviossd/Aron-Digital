@@ -8,7 +8,7 @@ export const PRECOS = {
   promo: { valor: 25, vagas: 50, mostrarCuposDesde: 30, /* ventas a partir de las cuales se muestra "Quedan X cupos" */ rotulo: "Precio de lanzamiento", detalle: "acceso vitalicio al precio promocional" },
   // Funil de entrada: Módulo 1 completo + 2 clases del Módulo 2, por US$1. Tiene DIAS_UPGRADE_TRIAL
   // días para pasar al precio de lanzamiento (promo) antes de que vuelva al precio normal.
-  trial: { valor: 1, rotulo: "Accedé por US$1", detalle: "Módulo 1 completo + 2 clases del Módulo 2, para que veas la plataforma por dentro" },
+  trial: { valor: 1, rotulo: "Accedé por US$1", detalle: "Módulo 1 completo + 2 clases del Módulo 2 + partes 1 y 2 del Corte 01, para que veas la plataforma por dentro" },
 } as const;
 
 // Días que tiene quien entró por US$1 para pasar a la promo de US$25 (después vuelve al precio normal).
