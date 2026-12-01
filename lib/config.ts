@@ -63,9 +63,9 @@ export const EVENTO = {
   slug: "clase-gratis-2026-12-20",
   fecha: "2026-12-20",
   fechaTexto: "Domingo 20 de diciembre",
-  hora: "9:00",
-  inicio: "2026-12-20T09:00:00-03:00", // para la cuenta regresiva (hora de Paraguay)
-  horaTexto: "9:00 hs (Paraguay)",
+  hora: "17:00",
+  inicio: "2026-12-20T17:00:00-03:00", // para la cuenta regresiva (hora de Paraguay)
+  horaTexto: "17:00 hs (Paraguay)",
   lugar: "LNO Academy",
   direccionTexto: "LNO Academy",
   mapsUrl: "https://maps.app.goo.gl/Qx9Zmmi625sPqdpx7?g_st=iw",
