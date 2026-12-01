@@ -42,6 +42,7 @@ const NUMEROS = [
 
 const INCLUYE = [
   { t: "Clase gratuita en vivo", d: "Aaron corta en vivo, en frente tuyo, técnicas que no enseña en redes, junto a otros profesores de la Academy." },
+  { t: "Brindes", d: "Regalos para quienes vengan a la clase." },
   { t: "Sorteo: 3 máquinas Viggo, tijeras y capa", d: "Solo para quienes se inscriban y vengan ese día. Si no venís, no participás." },
   { t: "Grupo exclusivo de WhatsApp", d: "Ahí avisamos la dirección exacta, el horario y todo lo del día del evento." },
 ];
