@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { enviarEvento } from "@/components/Rastreo";
+import { fbTrack } from "@/lib/metaPixel";
 import { EVENTO, WHATSAPP_EVENTO_URL } from "@/lib/config";
 
 type Estado = "idle" | "enviando" | "listo" | "error";
@@ -34,6 +35,7 @@ export default function FormEvento({ id = "evt", compacto = false }: { id?: stri
         return;
       }
       enviarEvento("/clase-gratis", "lead");
+      fbTrack("Lead", { content_name: "Clase gratis presencial 20/12" });
       setEstado("listo");
     } catch {
       setErrorCampo("server");
