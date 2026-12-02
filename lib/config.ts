@@ -56,7 +56,7 @@ export const WHATSAPP_ALUMNOS_URL =
 // Clase gratuita presencial en la LNO Academy (20/12/2026): grupo de WhatsApp para quien se inscribe.
 // Para cambiarlo sin tocar el código: NEXT_PUBLIC_WHATSAPP_EVENTO_URL en Vercel.
 export const WHATSAPP_EVENTO_URL =
-  process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_URL || "https://chat.whatsapp.com/GdK83P65Kbq38pS0eSwKeX";
+  process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_URL || "https://chat.whatsapp.com/FEoVD8iYyzHHU0l5MrVNPp";
 
 // Datos de la clase gratuita presencial. Para mover la fecha o el cupo, cambiar solo acá.
 export const EVENTO = {
