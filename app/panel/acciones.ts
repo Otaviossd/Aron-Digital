@@ -45,6 +45,19 @@ function fallo(volver: string, mensaje: string, extra: Record<string, string | n
   redirect(destino(volver, { error: mensaje, ...extra }, false));
 }
 
+// ---------------------------------------------------------------- clase gratis
+
+// Marca a mano que un inscrito ya entró al grupo de WhatsApp (sale de "Faltan entrar").
+export async function marcarEntroGrupo(formData: FormData) {
+  const volver = texto(formData, "volver") || "/panel/captacion";
+  const supabase = await exigirEquipo();
+  const id = texto(formData, "id");
+  if (!id) fallo(volver, "Falta el inscrito.");
+  const { error } = await supabase.rpc("marcar_entro_grupo", { p_id: id });
+  if (error) fallo(volver, "No se pudo marcar. Corré supabase/marcar-entro-grupo.sql en el SQL Editor.");
+  listo(volver, "Marcado como entró al grupo.");
+}
+
 // ---------------------------------------------------------------- alumnos
 
 export async function guardarAlumno(formData: FormData) {

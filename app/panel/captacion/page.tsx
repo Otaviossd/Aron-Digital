@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { marcarEntroGrupo } from "@/app/panel/acciones";
 import { BotonCopiar } from "@/components/panel/Cliente";
 import Icono, { IconoWhatsapp } from "@/components/panel/Icono";
 import { AvisoSql, Barra, Chips, Encabezado, Estado, Filtros, Campo, CampoBuscar, LinkBoton, TablaPanel, Tarjeta, TituloBloque, Vacio, claseAccion, claseAccionGris, td } from "@/components/panel/ui";
@@ -197,6 +198,15 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
                       <a href={wa} target="_blank" rel="noreferrer" className={claseAccionGris}>
                         <IconoWhatsapp className="h-3.5 w-3.5 text-[#1faa53]" /> {i.whatsapp_click_at ? "Escribir" : "Invitar al grupo"}
                       </a>
+                    )}
+                    {!i.whatsapp_click_at && (
+                      <form action={marcarEntroGrupo}>
+                        <input type="hidden" name="id" value={i.id} />
+                        <input type="hidden" name="volver" value={conParams(BASE, actuales, {})} />
+                        <button type="submit" className={claseAccionGris}>
+                          <Icono n="check" className="h-3.5 w-3.5 text-[#1faa53]" /> Ya entró
+                        </button>
+                      </form>
                     )}
                     {alumno ? (
                       <Estado tono="info">Ya es alumno</Estado>
