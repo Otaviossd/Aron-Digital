@@ -155,8 +155,8 @@ export const COSTOS = {
 // Pago por transferencia en guaraníes (alias / QR). Cambiá los datos con las variables de la Vercel
 // NEXT_PUBLIC_PAGO_ALIAS y NEXT_PUBLIC_PAGO_TITULAR; el QR va en public/pago/qr.png.
 export const PAGO_TRANSFERENCIA = {
-  alias: process.env.NEXT_PUBLIC_PAGO_ALIAS || "ALIAS-PENDIENTE",
-  titular: process.env.NEXT_PUBLIC_PAGO_TITULAR || "",
+  alias: process.env.NEXT_PUBLIC_PAGO_ALIAS || "0994518139",
+  titular: process.env.NEXT_PUBLIC_PAGO_TITULAR || "María Alice",
   qr: "/pago/qr.png",
   gs: { trial: 6000, promo: 150000 },
   usd: { trial: 1, promo: 25 },
