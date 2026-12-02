@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { normalizarTelefono } from "@/lib/telefono";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendWelcomeEmail } from "@/lib/email";
-import { enviarCompraCapi } from "@/lib/metaCapi";
+import { liberarPago } from "@/lib/pagoManual";
 
 // Acciones del panel (/panel). Todas vuelven a la página desde donde se llamaron ("volver"),
 // cierran el panel lateral y muestran un aviso (?ok=...) o, si algo falló, lo dejan abierto con
@@ -172,49 +171,37 @@ export async function desmarcarPago(cobroId: string, volver: string, _formData: 
 
 // ---------------------------------------------------------------- pagos por transferencia
 
-// Aprueba un pago por transferencia: crea el acceso, corta el carrito abandonado, manda el email de bienvenida y avisa a la Meta.
+// Aprueba un pago por transferencia (US$25): da el acceso y manda el email de bienvenida.
 export async function aprobarPago(formData: FormData) {
   const volver = texto(formData, "volver") || "/panel/pagos";
   await exigirEquipo();
   const id = texto(formData, "id");
   if (!id) fallo(volver, "Falta el pago.");
+  const r = await liberarPago(id, false);
+  if (!r.ok) fallo(volver, r.error ?? "No se pudo aprobar.");
+  listo(volver, `Pago aprobado: ${r.email} ya tiene acceso.`);
+}
+
+// El comprobante de un acceso liberado automáticamente está bien: sale de "para revisar".
+export async function confirmarPago(formData: FormData) {
+  const volver = texto(formData, "volver") || "/panel/pagos";
+  await exigirEquipo();
+  const id = texto(formData, "id");
+  if (!id) fallo(volver, "Falta el pago.");
+  await createAdminClient().from("pagos_manuales").update({ note: "ok" }).eq("id", id);
+  listo(volver, "Pago confirmado.");
+}
+
+// Comprobante falso: se saca el acceso y el pago queda rechazado.
+export async function revocarPago(formData: FormData) {
+  const volver = texto(formData, "volver") || "/panel/pagos";
+  await exigirEquipo();
+  const id = texto(formData, "id");
+  if (!id) fallo(volver, "Falta el pago.");
   const admin = createAdminClient();
-  const { data: p } = await admin.from("pagos_manuales").select("*").eq("id", id).maybeSingle();
-  if (!p) fallo(volver, "No se encontró el pago.");
-  if (p.status === "approved") listo(volver, "Ese pago ya estaba aprobado.");
-
-  const ahora = new Date();
-  const plan = p.plan === "trial" ? "trial" : "lifetime";
-  const compra = {
-    email: p.email,
-    payer_email: p.email,
-    hotmart_transaction: `manual:${p.id}`,
-    plan,
-    promo: p.plan === "promo",
-    status: "active",
-    purchased_at: ahora.toISOString(),
-    access_until: null,
-  };
-  const montos = { gross_amount: p.amount_usd, currency: "USD", fee_amount: 0, producer_amount: p.amount_usd, coproducer_amount: 0, affiliate_amount: 0 };
-  const guardar = (fila: Record<string, unknown>) =>
-    admin.from("subscriptions").upsert(fila, { onConflict: "hotmart_transaction" }).select("id, welcome_sent_at").single();
-  let { data: fila, error } = await guardar({ ...compra, ...montos });
-  if (error && (error.code === "42703" || error.code === "PGRST204")) ({ data: fila, error } = await guardar(compra));
-  if (error || !fila) fallo(volver, "No se pudo crear el acceso.");
-
-  await admin.from("pagos_manuales").update({ status: "approved", reviewed_at: ahora.toISOString() }).eq("id", id);
-  await admin.from("leads").update({ converted_at: ahora.toISOString() }).eq("email", p.email).is("converted_at", null);
-
-  if (!fila.welcome_sent_at) {
-    try {
-      await sendWelcomeEmail({ to: p.email, plan });
-      await admin.from("subscriptions").update({ welcome_sent_at: ahora.toISOString() }).eq("id", fila.id);
-    } catch (e) {
-      console.error("welcome manual", e);
-    }
-  }
-  await enviarCompraCapi({ email: p.email, valor: Number(p.amount_usd), moneda: "USD", transaccion: `manual:${p.id}` }).catch((e) => console.error("meta capi", e));
-  listo(volver, `Pago aprobado: ${p.email} ya tiene acceso.`);
+  await admin.from("subscriptions").update({ status: "cancelled", refunded_at: new Date().toISOString() }).eq("hotmart_transaction", `manual:${id}`);
+  await admin.from("pagos_manuales").update({ status: "rejected", reviewed_at: new Date().toISOString(), note: "revocado" }).eq("id", id);
+  listo(volver, "Acceso quitado.");
 }
 
 export async function rechazarPago(formData: FormData) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { liberarPago } from "@/lib/pagoManual";
 import { PAGO_TRANSFERENCIA } from "@/lib/config";
 
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     console.error("comprobante upload", up.error);
     return NextResponse.json({ error: "No pudimos subir el comprobante. Probá de nuevo." }, { status: 500 });
   }
-  const { error } = await admin.from("pagos_manuales").insert({
+  const { data: fila, error } = await admin.from("pagos_manuales").insert({
     email,
     name: name || null,
     phone: phone || null,
@@ -38,10 +39,12 @@ export async function POST(req: Request) {
     amount_gs: PAGO_TRANSFERENCIA.gs[plan],
     amount_usd: PAGO_TRANSFERENCIA.usd[plan],
     comprobante_path: path,
-  });
-  if (error) {
+  }).select("id").single();
+  if (error || !fila) {
     console.error("pago manual insert", error);
     return NextResponse.json({ error: "No pudimos registrar el pago. Probá de nuevo." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true });
+  // US$1: se libera el acceso en el momento; después se revisa el comprobante en el panel.
+  if (plan === "trial") await liberarPago(fila.id, true).catch((e) => console.error("liberar auto", e));
+  return NextResponse.json({ ok: true, auto: plan === "trial" });
 }

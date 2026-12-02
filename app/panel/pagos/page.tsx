@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { aprobarPago, rechazarPago } from "@/app/panel/acciones";
+import { aprobarPago, confirmarPago, rechazarPago, revocarPago } from "@/app/panel/acciones";
 import { Estado, Tarjeta, TituloBloque, Vacio, claseAccion, claseAccionGris } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtFechaHora, sesionPanel } from "@/lib/panel";
 
 export const metadata = { title: "Pagos por transferencia" };
 
-type Pago = { id: string; created_at: string; email: string; name: string | null; phone: string | null; plan: string; amount_gs: number; amount_usd: number; comprobante_path: string; status: string };
+type Pago = { note?: string | null; id: string; created_at: string; email: string; name: string | null; phone: string | null; plan: string; amount_gs: number; amount_usd: number; comprobante_path: string; status: string };
 
 export default function PagosPage() {
   return (
@@ -40,7 +40,8 @@ async function Contenido() {
     }),
   );
   const pendientes = pagos.filter((p) => p.status === "pending");
-  const resto = pagos.filter((p) => p.status !== "pending");
+  const revisar = pagos.filter((p) => p.status === "approved" && p.note === "auto");
+  const resto = pagos.filter((p) => !pendientes.includes(p) && !revisar.includes(p));
 
   const fila = (p: Pago) => (
     <Tarjeta key={p.id} className="mb-3 p-4">
@@ -70,6 +71,19 @@ async function Contenido() {
               <button className={claseAccionGris}>Rechazar</button>
             </form>
           </div>
+        ) : p.status === "approved" && p.note === "auto" ? (
+          <div className="flex gap-2">
+            <form action={confirmarPago}>
+              <input type="hidden" name="id" value={p.id} />
+              <input type="hidden" name="volver" value="/panel/pagos" />
+              <button className={claseAccion}>Comprobante OK</button>
+            </form>
+            <form action={revocarPago}>
+              <input type="hidden" name="id" value={p.id} />
+              <input type="hidden" name="volver" value="/panel/pagos" />
+              <button className={claseAccionGris}>Quitar acceso</button>
+            </form>
+          </div>
         ) : (
           <Estado tono={p.status === "approved" ? "ok" : "rojo"}>{p.status === "approved" ? "Aprobado" : "Rechazado"}</Estado>
         )}
@@ -79,8 +93,12 @@ async function Contenido() {
 
   return (
     <>
-      <TituloBloque>Pendientes de revisar ({pendientes.length})</TituloBloque>
-      {pendientes.length ? pendientes.map(fila) : <Vacio icono="alerta">No hay pagos pendientes.</Vacio>}
+      <TituloBloque>US$25 por aprobar ({pendientes.length})</TituloBloque>
+      {pendientes.length ? pendientes.map(fila) : <Vacio icono="alerta">No hay pagos pendientes de aprobar.</Vacio>}
+      <div className="mt-8">
+        <TituloBloque>US$1 ya liberados, para revisar el comprobante ({revisar.length})</TituloBloque>
+        {revisar.length ? revisar.map(fila) : <Vacio icono="alerta">Nada para revisar.</Vacio>}
+      </div>
       {resto.length > 0 && (
         <div className="mt-8">
           <TituloBloque>Ya revisados</TituloBloque>

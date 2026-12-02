@@ -14,6 +14,7 @@ export default function PagoTransferencia({ plan, nombre, email, telefono, onVol
   const [error, setError] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [hecho, setHecho] = useState(false);
+  const auto = plan === "trial";
   const monto = PAGO_TRANSFERENCIA.gs[plan];
   const usd = PAGO_TRANSFERENCIA.usd[plan];
 
@@ -54,7 +55,15 @@ export default function PagoTransferencia({ plan, nombre, email, telefono, onVol
       <div className="rounded-2xl border border-accent/40 bg-accent/[0.07] p-5 text-center">
         <p className="text-lg font-semibold">¡Listo, recibimos tu comprobante!</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Vas a recibir el acceso total al curso en hasta 2 horas, en <strong className="text-ink">{email}</strong>. Revisá también la carpeta de spam.
+          {auto ? (
+            <>
+              Tu acceso ya fue liberado y lo enviamos a <strong className="text-ink">{email}</strong>. Si no te llega en unos minutos (como máximo 2 horas), revisá la carpeta de spam.
+            </>
+          ) : (
+            <>
+              Vas a recibir el acceso total al curso en hasta 2 horas, en <strong className="text-ink">{email}</strong>. Revisá también la carpeta de spam.
+            </>
+          )}
         </p>
       </div>
     );

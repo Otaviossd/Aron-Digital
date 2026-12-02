@@ -7,7 +7,6 @@ import { ui } from "@/lib/ui";
 import CuentaRegresiva from "@/components/CuentaRegresiva";
 import { normalizarTelefono, telefonoValido as validarTelefono } from "@/lib/telefono";
 import { fbTrack } from "@/lib/metaPixel";
-import PagoTransferencia from "@/components/PagoTransferencia";
 
 const CLAVE = "lno_oferta_datos";
 
@@ -22,7 +21,6 @@ export default function Oferta({ vagasRestantes, promoFin }: { vagasRestantes: n
   const [telefono, setTelefono] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
-  const [verTransf, setVerTransf] = useState(false);
 
   const emailValido = /^\S+@\S+\.\S+$/.test(email.trim());
   const telefonoValido = validarTelefono(telefono);
@@ -268,9 +266,7 @@ export default function Oferta({ vagasRestantes, promoFin }: { vagasRestantes: n
           </p>
 
           <div className="mt-5 space-y-3">
-            {verTransf && elegida.id === "promo" ? (
-              <PagoTransferencia plan="promo" nombre={nombre} email={email} telefono={telefono} onVolver={() => setVerTransf(false)} />
-            ) : (
+            {(
               <>
                 {hrefElegido ? (
                   <a
@@ -284,16 +280,13 @@ export default function Oferta({ vagasRestantes, promoFin }: { vagasRestantes: n
                   <span className={`${ui.boton} w-full cursor-not-allowed py-3.5 opacity-50`}>Checkout próximamente</span>
                 )}
                 {elegida.id === "promo" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setVerTransf(true);
-                      fbTrack("InitiateCheckout", { value: elegida.valor, currency: "USD", content_name: "Promo transferencia" });
-                    }}
+                  <a
+                    href="/pagar-transferencia"
+                    onClick={() => fbTrack("InitiateCheckout", { value: elegida.valor, currency: "USD", content_name: "Promo transferencia" })}
                     className="block w-full rounded-xl border border-line-strong py-3.5 text-center text-sm font-medium hover:bg-white/5"
                   >
                     Pagar por transferencia en guaraníes · Gs {PAGO_TRANSFERENCIA.gs.promo.toLocaleString("es-PY").replace(/,/g, ".")}
-                  </button>
+                  </a>
                 )}
               </>
             )}
