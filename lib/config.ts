@@ -157,7 +157,7 @@ export const COSTOS = {
 export const PAGO_TRANSFERENCIA = {
   alias: process.env.NEXT_PUBLIC_PAGO_ALIAS || "0994518139",
   titular: process.env.NEXT_PUBLIC_PAGO_TITULAR || "María Alice",
-  qr: "/pago/qr.png",
+  qr: "" as string, // si más adelante hay QR: "/pago/qr.png" (archivo en public/pago)
   gs: { trial: 6000, promo: 150000 },
   usd: { trial: 1, promo: 25 },
 } as const;

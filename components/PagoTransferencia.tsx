@@ -65,7 +65,7 @@ export default function PagoTransferencia({ plan, nombre, email, telefono, onVol
       <p className="mb-1 text-sm text-muted">Transferí exactamente</p>
       <p className="mb-4 text-3xl font-semibold tracking-tight">{fmtGs(monto)}</p>
 
-      <div className="mb-4 grid gap-4 rounded-2xl border border-line bg-white/[0.03] p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+      <div className="mb-4 grid gap-4 rounded-2xl border border-line bg-white/[0.03] p-4 sm:items-center">
         <div>
           <p className="text-xs text-faint">Alias</p>
           <p className="break-all text-lg font-semibold">{PAGO_TRANSFERENCIA.alias}</p>
@@ -74,8 +74,10 @@ export default function PagoTransferencia({ plan, nombre, email, telefono, onVol
             {copiado ? "¡Copiado!" : "Copiar alias"}
           </button>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={PAGO_TRANSFERENCIA.qr} alt="Código QR para pagar" width={160} height={160} className="mx-auto h-40 w-40 rounded-xl bg-white object-contain p-1" />
+        {PAGO_TRANSFERENCIA.qr && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={PAGO_TRANSFERENCIA.qr} alt="Código QR para pagar" width={160} height={160} className="mx-auto h-40 w-40 rounded-xl bg-white object-contain p-1" />
+        )}
       </div>
 
       <label htmlFor="pt-archivo" className="mb-1.5 block text-xs font-medium text-muted">
