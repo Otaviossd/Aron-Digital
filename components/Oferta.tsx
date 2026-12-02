@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CHECKOUT_URLS, EXTRA, PRECOS } from "@/lib/config";
+import { CHECKOUT_URLS, EXTRA, PAGO_TRANSFERENCIA, PRECOS } from "@/lib/config";
 import { enviarEvento } from "@/components/Rastreo";
 import { ui } from "@/lib/ui";
 import CuentaRegresiva from "@/components/CuentaRegresiva";
 import { normalizarTelefono, telefonoValido as validarTelefono } from "@/lib/telefono";
 import { fbTrack } from "@/lib/metaPixel";
+import PagoTransferencia from "@/components/PagoTransferencia";
 
 const CLAVE = "lno_oferta_datos";
 
@@ -21,6 +22,7 @@ export default function Oferta({ vagasRestantes, promoFin }: { vagasRestantes: n
   const [telefono, setTelefono] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [verTransf, setVerTransf] = useState(false);
 
   const emailValido = /^\S+@\S+\.\S+$/.test(email.trim());
   const telefonoValido = validarTelefono(telefono);
@@ -265,17 +267,35 @@ export default function Oferta({ vagasRestantes, promoFin }: { vagasRestantes: n
             Por solo <strong className="text-ink">US${diferencia} más</strong> que el acceso de 1 año, tenés el curso para siempre: no volvés a pagar y recibís todas las clases y módulos que Aaron sume en el futuro.
           </p>
 
-          <div className="mt-5">
-            {hrefElegido ? (
-              <a
-                href={hrefElegido}
-                onClick={() => fbTrack("InitiateCheckout", { value: elegida.valor, currency: "USD", content_name: elegida.nombre })}
-                className={`${ui.boton} w-full py-3.5`}
-              >
-                Continuar al pago · US${elegida.valor}
-              </a>
+          <div className="mt-5 space-y-3">
+            {verTransf && elegida.id === "promo" ? (
+              <PagoTransferencia plan="promo" nombre={nombre} email={email} telefono={telefono} onVolver={() => setVerTransf(false)} />
             ) : (
-              <span className={`${ui.boton} w-full cursor-not-allowed py-3.5 opacity-50`}>Checkout próximamente</span>
+              <>
+                {hrefElegido ? (
+                  <a
+                    href={hrefElegido}
+                    onClick={() => fbTrack("InitiateCheckout", { value: elegida.valor, currency: "USD", content_name: elegida.nombre })}
+                    className={`${ui.boton} w-full py-3.5`}
+                  >
+                    Pagar con tarjeta · US${elegida.valor}
+                  </a>
+                ) : (
+                  <span className={`${ui.boton} w-full cursor-not-allowed py-3.5 opacity-50`}>Checkout próximamente</span>
+                )}
+                {elegida.id === "promo" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVerTransf(true);
+                      fbTrack("InitiateCheckout", { value: elegida.valor, currency: "USD", content_name: "Promo transferencia" });
+                    }}
+                    className="block w-full rounded-xl border border-line-strong py-3.5 text-center text-sm font-medium hover:bg-white/5"
+                  >
+                    Pagar por transferencia en guaraníes · Gs {PAGO_TRANSFERENCIA.gs.promo.toLocaleString("es-PY").replace(/,/g, ".")}
+                  </button>
+                )}
+              </>
             )}
           </div>
 

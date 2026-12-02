@@ -151,3 +151,13 @@ export const COSTOS = {
   tarifaHotmartFija: 0.5, // US$ fijos por venta
   parteCoprodutor: 50, // % de lo que queda después de la tarifa que corresponde al coproductor (si el webhook no lo informa)
 } as const;
+
+// Pago por transferencia en guaraníes (alias / QR). Cambiá los datos con las variables de la Vercel
+// NEXT_PUBLIC_PAGO_ALIAS y NEXT_PUBLIC_PAGO_TITULAR; el QR va en public/pago/qr.png.
+export const PAGO_TRANSFERENCIA = {
+  alias: process.env.NEXT_PUBLIC_PAGO_ALIAS || "ALIAS-PENDIENTE",
+  titular: process.env.NEXT_PUBLIC_PAGO_TITULAR || "",
+  qr: "/pago/qr.png",
+  gs: { trial: 6000, promo: 150000 },
+  usd: { trial: 1, promo: 25 },
+} as const;

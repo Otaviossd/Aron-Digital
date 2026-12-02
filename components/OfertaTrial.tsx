@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CHECKOUT_URLS, DIAS_UPGRADE_TRIAL, PRECOS } from "@/lib/config";
+import { CHECKOUT_URLS, DIAS_UPGRADE_TRIAL, PAGO_TRANSFERENCIA, PRECOS } from "@/lib/config";
 import { enviarEvento } from "@/components/Rastreo";
 import { ui } from "@/lib/ui";
 import { normalizarTelefono, telefonoValido as validarTelefono } from "@/lib/telefono";
 import { fbTrack } from "@/lib/metaPixel";
+import PagoTransferencia from "@/components/PagoTransferencia";
 
 const CLAVE = "lno_trial_datos";
 
@@ -18,6 +19,7 @@ export default function OfertaTrial() {
   const [telefono, setTelefono] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [metodo, setMetodo] = useState<"elegir" | "transferencia">("elegir");
 
   const emailValido = /^\S+@\S+\.\S+$/.test(email.trim());
   const telefonoValido = validarTelefono(telefono);
@@ -116,18 +118,21 @@ export default function OfertaTrial() {
             Por US${PRECOS.trial.valor} ya entrás a probar el curso por tu cuenta. Si te gusta lo que ves, tenés {DIAS_UPGRADE_TRIAL} días para pasar al acceso vitalicio completo al precio de
             lanzamiento, desde adentro de la plataforma.
           </p>
-          {href ? (
-            <a
-              href={href}
-              onClick={() => fbTrack("InitiateCheckout", { value: PRECOS.trial.valor, currency: "USD", content_name: "Trial US$1" })}
-              className={`${ui.boton} w-full py-3.5`}
-            >
-              Pagar US${PRECOS.trial.valor} y entrar
-            </a>
+          {metodo === "transferencia" ? (
+            <PagoTransferencia plan="trial" nombre={nombre} email={email} telefono={telefono} onVolver={() => setMetodo("elegir")} />
           ) : (
-            <span className={`${ui.boton} w-full cursor-not-allowed py-3.5 opacity-50`}>Próximamente</span>
+            <div className="space-y-3">
+              <button type="button" onClick={() => { setMetodo("transferencia"); fbTrack("InitiateCheckout", { value: PRECOS.trial.valor, currency: "USD", content_name: "Trial US$1 transferencia" }); }} className={`${ui.boton} w-full py-3.5`}>
+                Pagar por transferencia en guaraníes · Gs {PAGO_TRANSFERENCIA.gs.trial.toLocaleString("es-PY").replace(/,/g, ".")}
+              </button>
+              {href ? (
+                <a href={href} onClick={() => fbTrack("InitiateCheckout", { value: PRECOS.trial.valor, currency: "USD", content_name: "Trial US$1" })} className="block w-full rounded-xl border border-line-strong py-3.5 text-center text-sm font-medium hover:bg-white/5">
+                  Pagar con tarjeta · US${PRECOS.trial.valor}
+                </a>
+              ) : null}
+            </div>
           )}
-          <p className="mt-5 text-xs leading-relaxed text-faint">Recibís el acceso por email al instante.</p>
+          <p className="mt-5 text-xs leading-relaxed text-faint">Con tarjeta recibís el acceso por email al instante. Con transferencia, tras revisar tu comprobante.</p>
         </div>
       )}
     </div>
