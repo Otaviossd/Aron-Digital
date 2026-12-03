@@ -3,8 +3,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { liberarPago } from "@/lib/pagoManual";
 import { PAGO_TRANSFERENCIA } from "@/lib/config";
 
-export const runtime = "nodejs";
-
 const MAX = 6 * 1024 * 1024;
 const TIPOS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf" };
 
