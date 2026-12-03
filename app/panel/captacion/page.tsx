@@ -29,7 +29,7 @@ export const metadata = { title: "Clase gratis" };
 const BASE = "/panel/captacion";
 const PAGINA = "/clase-gratis";
 
-type Inscrito = { id: string; name: string; email: string; phone: string; created_at: string; whatsapp_click_at: string | null };
+type Inscrito = { id: string; name: string; email: string; phone: string; created_at: string; whatsapp_click_at: string | null; grupo?: number | null };
 
 export default function CaptacionPage(props: PageProps<"/panel/captacion">) {
   return (
@@ -48,19 +48,27 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
   const q = limpiarBusqueda(sp.q);
   const excluidos = await cargarExcluidos(supabase);
 
-  let consulta = supabase
-    .from("inscripciones_evento")
-    .select("id, name, email, phone, created_at, whatsapp_click_at")
-    .eq("evento", EVENTO.slug)
-    .not("email", "in", enLista(excluidos))
-    .order("created_at", { ascending: false })
-    .limit(2000);
-  if (sp.filtro === "entraron") consulta = consulta.not("whatsapp_click_at", "is", null);
-  if (sp.filtro === "faltan") consulta = consulta.is("whatsapp_click_at", null);
-  if (q) consulta = consulta.or(`name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
+  // "grupo" (1 = grupo lleno, 2 = grupo nuevo) existe solo si ya se corrió supabase/grupos-clase.sql: si falta, se consulta sin esa columna.
+  const armar = (cols: string, usarGrupo: boolean) => {
+    let c = supabase
+      .from("inscripciones_evento")
+      .select(cols)
+      .eq("evento", EVENTO.slug)
+      .not("email", "in", enLista(excluidos))
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    if (sp.filtro === "entraron") c = c.not("whatsapp_click_at", "is", null);
+    if (sp.filtro === "faltan") c = c.is("whatsapp_click_at", null);
+    if (usarGrupo && (sp.grupo === "1" || sp.grupo === "2")) c = c.eq("grupo", Number(sp.grupo));
+    if (q) c = c.or(`name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
+    return c;
+  };
+  const conGrupo = await armar("id, name, email, phone, created_at, whatsapp_click_at, grupo", true);
+  const hayGrupos = !conGrupo.error;
+  const consulta = hayGrupos ? conGrupo : await armar("id, name, email, phone, created_at, whatsapp_click_at", false);
 
-  const [{ data: insD, error }, { data: evtD }, { data: funD }, { data: alumnosD }] = await Promise.all([
-    consulta,
+  const { data: insD, error } = consulta;
+  const [{ data: evtD }, { data: funD }, { data: alumnosD }] = await Promise.all([
     supabase.rpc("admin_evento", { p_evento: EVENTO.slug }),
     supabase.rpc("admin_pagina_funil", { p_path: PAGINA }),
     supabase.from("academia_alumnos").select("email, phone").limit(5000),
@@ -75,7 +83,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
   }
 
   const fun = (funD ?? null) as FunilPagina | null;
-  const inscritos = (insD ?? []) as Inscrito[];
+  const inscritos = (insD ?? []) as unknown as Inscrito[];
   const yaAlumnos = new Set<string>();
   for (const a of (alumnosD ?? []) as { email: string | null; phone: string | null }[]) {
     if (a.email) yaAlumnos.add(a.email.toLowerCase());
@@ -86,7 +94,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
   const visitantes = fun?.visitantes ?? 0;
   const faltanMeta = Math.max(0, EVENTO.metaInscritos - evt.inscritos);
   const dias = diasHasta(EVENTO.fecha);
-  const actuales: Params = { filtro: sp.filtro, q: sp.q };
+  const actuales: Params = { filtro: sp.filtro, q: sp.q, grupo: sp.grupo };
 
   // Últimos 14 días: visitas a la página e inscripciones, lado a lado.
   const porDia = new Map<string, { v: number; i: number }>();
@@ -169,6 +177,17 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
               { href: conParams(BASE, actuales, { filtro: "faltan" }), label: "Faltan entrar", activo: sp.filtro === "faltan", cuenta: evt.no_entraron },
             ]}
           />
+          {hayGrupos && (
+            <div className="mt-2">
+              <Chips
+                items={[
+                  { href: conParams(BASE, actuales, { grupo: null }), label: "Los dos grupos", activo: !sp.grupo },
+                  { href: conParams(BASE, actuales, { grupo: "1" }), label: "Grupo 1 (lleno)", activo: sp.grupo === "1" },
+                  { href: conParams(BASE, actuales, { grupo: "2" }), label: "Grupo 2", activo: sp.grupo === "2" },
+                ]}
+              />
+            </div>
+          )}
         </div>
         <Filtros limpiarHref={conParams(BASE, { filtro: sp.filtro }, {})} hayFiltros={Boolean(sp.q)} ocultos={{ filtro: sp.filtro }}>
           <Campo etiqueta="Buscar" className="sm:col-span-2">
@@ -183,7 +202,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
           vacio={inscritos.length === 0 ? <Vacio icono="captacion">{sp.q || sp.filtro ? "Nadie con estos filtros." : "Todavía no se inscribió nadie."}</Vacio> : undefined}
         >
           {inscritos.map((i) => {
-            const wa = waLink(i.phone, i.whatsapp_click_at ? undefined : mensajeInvitacionGrupo(i.name));
+            const wa = waLink(i.phone, i.whatsapp_click_at ? undefined : mensajeInvitacionGrupo(i.name, i.grupo ?? 2));
             const alumno = esAlumno(i);
             return (
               <tr key={i.id}>
@@ -191,7 +210,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
                 <td className={`${td} whitespace-nowrap text-panel-muted`}>{i.phone}</td>
                 <td className={`${td} text-panel-muted`}>{i.email}</td>
                 <td className={`${td} whitespace-nowrap text-panel-muted`}>{fmtFechaHora(i.created_at)}</td>
-                <td className={td}>{i.whatsapp_click_at ? <Estado tono="ok">Entró</Estado> : <Estado tono="aviso">Falta entrar</Estado>}</td>
+                <td className={td}>{i.whatsapp_click_at ? <Estado tono="ok">Entró{hayGrupos && i.grupo ? ` · G${i.grupo}` : ""}</Estado> : <Estado tono="aviso">Falta entrar{hayGrupos && i.grupo ? ` · G${i.grupo}` : ""}</Estado>}</td>
                 <td className={td}>
                   <div className="flex items-center justify-end gap-1.5">
                     {wa && (

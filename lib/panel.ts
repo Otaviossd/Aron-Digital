@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { ACADEMIA_ALIAS_PAGO, BRAND, EVENTO, WHATSAPP_EVENTO_URL } from "@/lib/config";
+import { ACADEMIA_ALIAS_PAGO, BRAND, EVENTO, WHATSAPP_EVENTO_GRUPO1_URL, WHATSAPP_EVENTO_URL } from "@/lib/config";
 
 // Utilidades del panel de la Academia (/panel). Todo en hora de Paraguay.
 
@@ -40,8 +40,8 @@ export function mensajeCobro(c: { nombre: string; periodo: string; valor: number
   return `Hola ${primerNombre(c.nombre)}! Te escribimos de ${BRAND}. La cuota de ${fmtPeriodo(c.periodo).toLowerCase()} (${fmtGs(c.valor)}) ${vencido ? "venció" : "vence"} el ${fmtFecha(c.vence_at)}. Podés pagar por transferencia${alias} y mandarnos el comprobante por acá. ¡Gracias!`;
 }
 
-export function mensajeInvitacionGrupo(nombre: string) {
-  return `Hola ${primerNombre(nombre)}! Te anotaste para la clase gratis de barbería del ${EVENTO.fechaTexto.toLowerCase()} a las ${EVENTO.horaTexto} en ${EVENTO.lugar}. Entrá al grupo de WhatsApp para recibir la ubicación y las novedades. Acordate: el sorteo de máquinas es solo para quienes estén presentes en la clase. ${WHATSAPP_EVENTO_URL}`;
+export function mensajeInvitacionGrupo(nombre: string, grupo: number = 2) {
+  return `Hola ${primerNombre(nombre)}! Te anotaste para la clase gratis de barbería del ${EVENTO.fechaTexto.toLowerCase()} a las ${EVENTO.horaTexto} en ${EVENTO.lugar}. Entrá al grupo de WhatsApp para recibir la ubicación y las novedades. Acordate: el sorteo de máquinas es solo para quienes estén presentes en la clase. ${grupo === 1 ? WHATSAPP_EVENTO_GRUPO1_URL : WHATSAPP_EVENTO_URL}`;
 }
 
 // Texto de búsqueda seguro para los filtros .or()/.ilike() de PostgREST.
