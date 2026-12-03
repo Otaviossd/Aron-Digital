@@ -10,3 +10,17 @@ set grupo = case
   when whatsapp_click_at is not null then 1
   else 2
 end;
+
+-- Los 3 que ya entraron al grupo 2 (vistos en el grupo 03/12 17:04): grupo 2 y marcados como "entró".
+update public.inscripciones_evento
+set grupo = 2, whatsapp_click_at = coalesce(whatsapp_click_at, now())
+where evento = 'clase-gratis-2026-12-20'
+  and (
+    right(regexp_replace(phone, '\D', '', 'g'), 9) = '992173774'
+    or name ilike '%christian achar%'
+    or name ilike '%sebastian gonzalez%' or name ilike '%sebastián gonzalez%'
+  );
+
+-- Verificación: cuántos hay en cada grupo y quiénes son los del grupo 2 que ya entraron.
+select grupo, count(*) as inscritos, count(whatsapp_click_at) as entraron from public.inscripciones_evento where evento = 'clase-gratis-2026-12-20' group by grupo order by grupo;
+select name, phone, created_at from public.inscripciones_evento where evento = 'clase-gratis-2026-12-20' and grupo = 2 and whatsapp_click_at is not null order by created_at;
