@@ -28,10 +28,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const admin = createAdminClient();
-    const { error } = await admin
-      .from("inscripciones_evento")
-      .upsert({ evento: EVENTO.slug, name, email, phone }, { onConflict: "evento,email" });
-    if (error) throw error;
+    // Mismo WhatsApp ya inscrito (con otro email): no se crea una fila nueva, se queda la original.
+    const { data: yaEsta } = await admin.from("inscripciones_evento").select("id").eq("evento", EVENTO.slug).eq("phone", phone).limit(1);
+    if (!yaEsta || yaEsta.length === 0) {
+      const { error } = await admin
+        .from("inscripciones_evento")
+        .upsert({ evento: EVENTO.slug, name, email, phone }, { onConflict: "evento,email" });
+      if (error) throw error;
+    }
   } catch (err) {
     console.error("evento-inscripcion error", err);
     return NextResponse.json({ ok: false, error: "server" }, { status: 500 });

@@ -68,6 +68,21 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
   const consulta = hayGrupos ? conGrupo : await armar("id, name, email, phone, created_at, whatsapp_click_at", false);
 
   const { data: insD, error } = consulta;
+  // Resumen por grupo (sin filtros): cuántos hay inscritos, cuántos ya entraron y cuántos faltan.
+  const resumen = { 1: { t: 0, e: 0 }, 2: { t: 0, e: 0 } } as Record<number, { t: number; e: number }>;
+  if (hayGrupos) {
+    const { data: todos } = await supabase
+      .from("inscripciones_evento")
+      .select("grupo, whatsapp_click_at")
+      .eq("evento", EVENTO.slug)
+      .not("email", "in", enLista(excluidos))
+      .limit(5000);
+    for (const r of (todos ?? []) as { grupo: number | null; whatsapp_click_at: string | null }[]) {
+      const g = r.grupo === 1 ? 1 : 2;
+      resumen[g].t++;
+      if (r.whatsapp_click_at) resumen[g].e++;
+    }
+  }
   const [{ data: evtD }, { data: funD }, { data: alumnosD }] = await Promise.all([
     supabase.rpc("admin_evento", { p_evento: EVENTO.slug }),
     supabase.rpc("admin_pagina_funil", { p_path: PAGINA }),
@@ -151,6 +166,30 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
         </div>
       </Tarjeta>
 
+      {hayGrupos && (
+        <Tarjeta className="mb-5 p-5 sm:p-6">
+          <TituloBloque>Inscritos por grupo de WhatsApp</TituloBloque>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Link href={conParams(BASE, { q: sp.q }, {})} className="rounded-xl border border-panel-line p-4 hover:border-panel-faint">
+              <p className="text-[12px] font-medium text-panel-muted">Total inscritos</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{resumen[1].t + resumen[2].t}</p>
+              <p className="mt-1 text-[12px] text-panel-muted">
+                Ya en un grupo: <strong className="text-panel-ink">{resumen[1].e + resumen[2].e}</strong> · Faltan entrar: <strong className="text-panel-ink">{resumen[1].t + resumen[2].t - resumen[1].e - resumen[2].e}</strong>
+              </p>
+            </Link>
+            {[1, 2].map((g) => (
+              <Link key={g} href={conParams(BASE, { q: sp.q }, { grupo: String(g) })} className="rounded-xl border border-panel-line p-4 hover:border-panel-faint">
+                <p className="text-[12px] font-medium text-panel-muted">Grupo {g}{g === 1 ? " (lleno)" : ""}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{resumen[g].t}</p>
+                <p className="mt-1 text-[12px] text-panel-muted">
+                  Entraron: <strong className="text-panel-ink">{resumen[g].e}</strong> · Faltan entrar: <strong className="text-panel-ink">{resumen[g].t - resumen[g].e}</strong>
+                </p>
+              </Link>
+            ))}
+          </div>
+        </Tarjeta>
+      )}
+
       <Tarjeta>
         <Encabezado
           icono="captacion"
@@ -189,7 +228,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
             </div>
           )}
         </div>
-        <Filtros limpiarHref={conParams(BASE, { filtro: sp.filtro }, {})} hayFiltros={Boolean(sp.q)} ocultos={{ filtro: sp.filtro }}>
+        <Filtros limpiarHref={conParams(BASE, { filtro: sp.filtro, grupo: sp.grupo }, {})} hayFiltros={Boolean(sp.q)} ocultos={{ filtro: sp.filtro, grupo: sp.grupo }}>
           <Campo etiqueta="Buscar" className="sm:col-span-2">
             <CampoBuscar valor={sp.q} placeholder="Nombre, email o WhatsApp" />
           </Campo>

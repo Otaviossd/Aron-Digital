@@ -111,6 +111,8 @@ export function Chips({ items, className }: { items: Chip[]; className?: string 
         <Link
           key={c.href + c.label}
           href={c.href}
+          prefetch={false}
+          scroll={false}
           className={cx(
             "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition",
             c.activo
