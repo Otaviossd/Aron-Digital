@@ -20,7 +20,7 @@ const BANNERS = [
     fondo: "/bio/fondo-clase.jpg",
     etiqueta: "Clase presencial",
     titulo: "Gratis",
-    boton: "Domingo 20/12 · 17:00",
+    boton: "Domingo 20/12 · 09:00",
     foto: { src: FOTOS.retratoRecorte, clase: "bottom-0 right-2 h-[104%] object-contain object-bottom" },
   },
   {
