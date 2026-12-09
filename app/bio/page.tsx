@@ -8,7 +8,7 @@ const titulos = Anton({ weight: "400", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: `Aaron Dalla Rosa | ${BRAND}`,
-  description: "Clase presencial gratis en la LNO Academy, curso online de barbería por US$1 y comunidad gratuita.",
+  description: "Clase presencial gratis en la LNO Academy, curso online de barbería y comunidad gratuita.",
 };
 
 // Link de la bio de Instagram, en formato de banners. utm_source=bio marca en el admin cuánta gente llega desde acá.
@@ -24,11 +24,11 @@ const BANNERS = [
     foto: { src: FOTOS.retratoRecorte, clase: "bottom-0 right-2 h-[104%] object-contain object-bottom" },
   },
   {
-    href: "/ventas?utm_source=bio",
+    href: "/ventas-completa?utm_source=bio",
     fondo: "/bio/fondo-curso.jpg",
     etiqueta: "Curso online de barbería",
-    titulo: "Por US$1",
-    boton: "Entrá hoy",
+    titulo: "Curso online",
+    boton: "Ver los planes",
     foto: { src: FOTOS.clase, clase: "right-0 top-0 h-full w-[52%] object-cover object-[50%_58%] [mask-image:linear-gradient(to_right,transparent,black_45%)]" },
   },
   {

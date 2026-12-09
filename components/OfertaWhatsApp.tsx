@@ -6,13 +6,24 @@ import { enviarEvento } from "@/components/Rastreo";
 import { fbTrack } from "@/lib/metaPixel";
 import { ui } from "@/lib/ui";
 
-type Plan = "anual" | "vitalicio";
+type Plan = "anual" | "vitalicio" | "completo";
 
 const PLANES: { id: Plan; sub: string; etiqueta?: string; incluye: string[] }[] = [
   {
+    id: "completo",
+    sub: "El curso para siempre + el módulo de redes",
+    etiqueta: "Lo que más vale la pena",
+    incluye: [
+      "Acceso para siempre a todo el curso",
+      "Módulo «Cómo crecer en redes sociales como barbero»",
+      "Todas las actualizaciones y clases nuevas",
+      "Los 2 bonos incluidos",
+      "Pagás una sola vez",
+    ],
+  },
+  {
     id: "vitalicio",
     sub: "El curso para siempre",
-    etiqueta: "Recomendado",
     incluye: ["Acceso para siempre", "Todas las actualizaciones y clases nuevas", "Los 2 bonos incluidos", "Pagás una sola vez"],
   },
   {
@@ -24,8 +35,8 @@ const PLANES: { id: Plan; sub: string; etiqueta?: string; incluye: string[] }[] 
 
 // Venta por WhatsApp: la persona elige el plan y abre el chat con el mensaje listo. El pago es por transferencia y el acceso se libera a mano.
 export default function OfertaWhatsApp() {
-  const [eleccion, setEleccion] = useState<Plan>("vitalicio");
-  const dif = PRECIOS_GS.vitalicio.valor - PRECIOS_GS.anual.valor;
+  const [eleccion, setEleccion] = useState<Plan>("completo");
+  const ahorro = PRECIOS_GS.completo.antes - PRECIOS_GS.completo.valor;
 
   return (
     <div id="comprar" className="cristal scroll-mt-8 rounded-3xl p-6 sm:p-8">
@@ -53,7 +64,10 @@ export default function OfertaWhatsApp() {
                   <span className="mt-0.5 block text-xs text-faint">{o.sub}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-3">
-                  <span className="block text-2xl font-semibold tracking-tight">{gs(PRECIOS_GS[o.id].valor)}</span>
+                  <span className="text-right">
+                    <span className="block text-2xl font-semibold tracking-tight">{gs(PRECIOS_GS[o.id].valor)}</span>
+                    {o.id === "completo" && <span className="block text-xs text-faint line-through">{gs(PRECIOS_GS.completo.antes)}</span>}
+                  </span>
                   <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full border ${activa ? "border-accent bg-accent" : "border-line-strong"}`}>
                     {activa && <span className="h-2 w-2 rounded-full bg-black" />}
                   </span>
@@ -75,7 +89,7 @@ export default function OfertaWhatsApp() {
       </div>
 
       <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-relaxed text-muted">
-        Por solo <strong className="text-ink">{gs(dif)} más</strong> que el acceso de 1 año, tenés el curso para siempre: no volvés a pagar y recibís todas las clases y módulos que Aaron sume en el futuro.
+        Con el plan completo <strong className="text-ink">ahorrás {gs(ahorro)}</strong>: tenés el curso para siempre y el módulo para crecer en redes sociales, por solo {gs(PRECIOS_GS.completo.valor - PRECIOS_GS.vitalicio.valor)} más que el vitalicio.
       </p>
 
       <a

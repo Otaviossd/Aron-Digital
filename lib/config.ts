@@ -167,10 +167,12 @@ export const WHATSAPP_VENTAS_NUMERO = "595994518139";
 export const PRECIOS_GS = {
   anual: { valor: 300000, nombre: "Acceso de 1 año" },
   vitalicio: { valor: 420000, nombre: "Acceso vitalicio" },
+  // El plan que más conviene: vitalicio + módulo «Cómo crecer en redes sociales como barbero».
+  completo: { valor: 500000, antes: 720000, nombre: "Vitalicio + Cómo crecer en redes" },
 } as const;
 export const gs = (n: number) => `Gs ${n.toLocaleString("es-PY").replace(/,/g, ".")}`;
-export function linkWhatsAppVenta(plan: "anual" | "vitalicio") {
+export function linkWhatsAppVenta(plan: "anual" | "vitalicio" | "completo") {
   const p = PRECIOS_GS[plan];
-  const msg = `¡Hola! Quiero el curso online de barbería, plan ${plan === "anual" ? "de 1 año" : "vitalicio"} (${gs(p.valor)}). ¿Cómo hago para pagar?`;
+  const msg = `¡Hola! Quiero el curso online de barbería, ${plan === "anual" ? "plan de 1 año" : plan === "vitalicio" ? "plan vitalicio" : "plan vitalicio + Cómo crecer en redes sociales"} (${gs(p.valor)}). ¿Cómo hago para pagar?`;
   return `https://wa.me/${WHATSAPP_VENTAS_NUMERO}?text=${encodeURIComponent(msg)}`;
 }
