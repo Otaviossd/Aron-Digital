@@ -1,27 +1,25 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Oferta from "@/components/Oferta";
+import OfertaWhatsApp from "@/components/OfertaWhatsApp";
 import Rastreo from "@/components/Rastreo";
 import Aparece from "@/components/Aparece";
 import BarraMovil from "@/components/BarraMovil";
 import VideoHero from "@/components/ventas/VideoHero";
 import Recorrido, { type Escena } from "@/components/ventas/Recorrido";
 import Contador from "@/components/ventas/Contador";
-import CuentaCorta from "@/components/ventas/CuentaCorta";
-import { vagasPromoRestantes } from "@/lib/promo";
-import { BRAND, DIAS_BONO, DIAS_REEMBOLSO, EXTRA, PRECOS, PROMO_FIN } from "@/lib/config";
+import { BRAND, DIAS_BONO, DIAS_REEMBOLSO } from "@/lib/config";
 import { FOTOS } from "@/lib/fotos";
 import { ui } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Curso de Barbería | Aaron Dalla Rosa",
   description:
-    "Aprendé barbería de verdad con Aaron Dalla Rosa, barbero educador internacional. Cortes completos en video, clases en vivo, comunidad y certificado. Pago único y acceso inmediato.",
+    "Aprendé barbería de verdad con Aaron Dalla Rosa, barbero educador internacional. Cortes completos en video, clases en vivo, comunidad y certificado. Pago único en guaraníes.",
 };
 
 // Contenido editable (cambiá los textos acá, sin tocar el diseño).
-const CINTA = ["Pago único", "Acceso inmediato", "Clases en vivo", "Comunidad de barberos", "Certificado", "Bonos incluidos", "Desde el celular", "Reembolso de 7 días"];
+const CINTA = ["Pago único", "Acceso en el día", "Clases en vivo", "Comunidad de barberos", "Certificado", "Bonos incluidos", "Desde el celular", "Reembolso de 7 días"];
 
 // Los números suben de 0 al valor cuando entran en pantalla.
 const NUMEROS = [
@@ -79,7 +77,7 @@ const PROBLEMAS = [
 
 const PREGUNTAS = [
   { q: "¿Cuándo recibo el acceso?", r: "Apenas se confirma el pago te llega un email con un botón para entrar. Entrás con ese mismo email: tocás el botón del email y entrás directo." },
-  { q: "¿Puedo comprar desde mi país?", r: "Sí. El curso es 100 % online y está en español. El precio está en dólares y en la página de pago ves los medios disponibles en tu país." },
+  { q: "¿Puedo comprar desde mi país?", r: "Sí. El curso es 100 % online y está en español. Escribinos por WhatsApp y te indicamos cómo pagar desde tu país." },
   { q: "¿Es un pago único?", r: "Sí. No hay mensualidades ni renovaciones automáticas. Pagás una vez." },
   { q: "¿Qué diferencia hay entre el acceso de 1 año y el vitalicio?", r: "Con el de 1 año tenés el curso por 12 meses desde tu compra. Con el vitalicio es para siempre, e incluye todas las actualizaciones y clases nuevas." },
   { q: "¿Cómo funcionan las clases en vivo?", r: "Se anuncian dentro de la plataforma. Entrás, participás por el chat y Aaron responde en directo. Si no podés estar, la grabación queda guardada en el curso." },
@@ -112,42 +110,13 @@ const PUNTO = (
   </span>
 );
 
-async function PildoraHero() {
-  const restantes = await vagasPromoRestantes();
-  if (restantes <= 0) {
-    return (
-      <p className={PILDORA} style={{ ["--d" as string]: "200ms" }}>
-        {PUNTO}
-        Curso online de barbería · Inscripciones abiertas
-      </p>
-    );
-  }
-
-  const ahorroCurso = PRECOS.vitalicio.valor - PRECOS.promo.valor;
-  const ahorroTotal = ahorroCurso + EXTRA.valorAntes;
-
+function PildoraHero() {
   return (
-    <div
-      className="hero-in relative mb-6 inline-flex flex-col gap-2 overflow-hidden rounded-2xl border border-accent/70 bg-gradient-to-br from-accent/25 via-accent/10 to-transparent px-5 py-4 shadow-[0_0_90px_-18px_rgba(57,255,126,.85)] sm:px-6 sm:py-5"
-      style={{ ["--d" as string]: "200ms" }}
-    >
-      <span className="flex items-start gap-1.5 text-[11px] font-bold uppercase tracking-wider text-accent sm:text-xs">
-        <span className="mt-[3px] shrink-0">{PUNTO}</span>
-        <span>
-          Oferta de lanzamiento · termina en <CuentaCorta fin={PROMO_FIN} />
-        </span>
-      </span>
-      <span className="text-[17px] font-bold leading-snug tracking-tight text-ink sm:text-xl">
-        50% OFF + regalo de US${EXTRA.valorAntes}
-        <span className="mt-0.5 block text-accent">Más de US${ahorroTotal} en beneficios, hoy</span>
-      </span>
-    </div>
+    <p className={PILDORA} style={{ ["--d" as string]: "200ms" }}>
+      {PUNTO}
+      Curso online de barbería · Inscripciones abiertas
+    </p>
   );
-}
-
-async function SeccionOferta() {
-  const restantes = await vagasPromoRestantes();
-  return <Oferta vagasRestantes={restantes} promoFin={PROMO_FIN} />;
 }
 
 export default function VentasPage() {
@@ -203,7 +172,7 @@ export default function VentasPage() {
               </a>
             </div>
             <ul className="hero-in mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-sm text-muted" style={{ ["--d" as string]: "580ms" }}>
-              {["Pago único", "Acceso inmediato", `Garantía de ${DIAS_REEMBOLSO} días`].map((x) => (
+              {["Pago único", "Acceso en el día", `Garantía de ${DIAS_REEMBOLSO} días`].map((x) => (
                 <li key={x} className="flex items-center gap-2">
                   <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -430,11 +399,9 @@ export default function VentasPage() {
             <h2 className="mb-3 text-center text-3xl font-semibold tracking-tight sm:text-4xl">
               Entrá hoy. <span className="texto-luz">Empezá ya.</span>
             </h2>
-            <p className="mb-10 text-center text-sm text-muted">Pago único. Sin mensualidades. Dentro de un año, vas a desear haber empezado hoy.</p>
+            <p className="mb-10 text-center text-sm text-muted">Pago único en guaraníes. Sin mensualidades. Dentro de un año, vas a desear haber empezado hoy.</p>
           </Aparece>
-          <Suspense fallback={<div className="cristal h-96 rounded-3xl" />}>
-            <SeccionOferta />
-          </Suspense>
+          <OfertaWhatsApp />
 
           <div className="cristal mt-6 flex items-start gap-4 rounded-2xl p-5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/10 text-accent">
@@ -480,7 +447,7 @@ export default function VentasPage() {
               Tu próximo nivel en la barbería <span className="texto-luz">empieza hoy.</span>
             </h2>
             <p className="relative mx-auto mt-4 max-w-md text-muted">
-              Cortes completos, clases en vivo, comunidad, certificado y bonos incluidos. Acceso inmediato: la única diferencia entre el barbero que sos hoy y el que querés ser es haber empezado.
+              Cortes completos, clases en vivo, comunidad, certificado y bonos incluidos. Acceso en el día: la única diferencia entre el barbero que sos hoy y el que querés ser es haber empezado.
             </p>
             <a href="#comprar" className={`${ui.boton} relative mt-8 px-8 py-3.5`}>
               Quiero mi lugar

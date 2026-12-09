@@ -161,3 +161,16 @@ export const PAGO_TRANSFERENCIA = {
   gs: { trial: 6000, promo: 150000 },
   usd: { trial: 1, promo: 25 },
 } as const;
+
+// Venta por WhatsApp (página principal): precios en guaraníes y número que recibe los mensajes.
+export const WHATSAPP_VENTAS_NUMERO = "595994518139";
+export const PRECIOS_GS = {
+  anual: { valor: 300000, nombre: "Acceso de 1 año" },
+  vitalicio: { valor: 420000, nombre: "Acceso vitalicio" },
+} as const;
+export const gs = (n: number) => `Gs ${n.toLocaleString("es-PY").replace(/,/g, ".")}`;
+export function linkWhatsAppVenta(plan: "anual" | "vitalicio") {
+  const p = PRECIOS_GS[plan];
+  const msg = `¡Hola! Quiero el curso online de barbería, plan ${plan === "anual" ? "de 1 año" : "vitalicio"} (${gs(p.valor)}). ¿Cómo hago para pagar?`;
+  return `https://wa.me/${WHATSAPP_VENTAS_NUMERO}?text=${encodeURIComponent(msg)}`;
+}
