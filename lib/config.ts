@@ -74,8 +74,8 @@ export const EVENTO = {
 
 // Segunda tanda de la misma clase: sábado 19/12 a las 19:30. Las tandas del domingo (grupo 1 y 2) ya están llenas.
 // Las inscripciones se guardan en el mismo evento (EVENTO.slug) con grupo = 3, así el panel las cuenta juntas.
-// IMPORTANTE: reemplazar WHATSAPP_EVENTO_SABADO_URL por el link real del grupo antes de publicar.
-export const WHATSAPP_EVENTO_SABADO_URL = process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_SABADO_URL || "PENDIENTE_LINK_GRUPO_SABADO";
+// Link fijo (no depende de variables de la Vercel).
+export const WHATSAPP_EVENTO_SABADO_URL = "https://chat.whatsapp.com/Kwyo010T0z9GhfkgTz8dMo?s=cl&p=i&iam=2";
 export const SABADO = {
   grupo: 3,
   fecha: "2026-12-19",
