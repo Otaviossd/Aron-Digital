@@ -59,7 +59,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
       .limit(2000);
     if (sp.filtro === "entraron") c = c.not("whatsapp_click_at", "is", null);
     if (sp.filtro === "faltan") c = c.is("whatsapp_click_at", null);
-    if (usarGrupo && (sp.grupo === "1" || sp.grupo === "2")) c = c.eq("grupo", Number(sp.grupo));
+    if (usarGrupo && (sp.grupo === "1" || sp.grupo === "2" || sp.grupo === "3")) c = c.eq("grupo", Number(sp.grupo));
     if (q) c = c.or(`name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
     return c;
   };
@@ -69,7 +69,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
 
   const { data: insD, error } = consulta;
   // Resumen por grupo (sin filtros): cuántos hay inscritos, cuántos ya entraron y cuántos faltan.
-  const resumen = { 1: { t: 0, e: 0 }, 2: { t: 0, e: 0 } } as Record<number, { t: number; e: number }>;
+  const resumen = { 1: { t: 0, e: 0 }, 2: { t: 0, e: 0 }, 3: { t: 0, e: 0 } } as Record<number, { t: number; e: number }>;
   if (hayGrupos) {
     const { data: todos } = await supabase
       .from("inscripciones_evento")
@@ -78,7 +78,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
       .not("email", "in", enLista(excluidos))
       .limit(5000);
     for (const r of (todos ?? []) as { grupo: number | null; whatsapp_click_at: string | null }[]) {
-      const g = r.grupo === 1 ? 1 : 2;
+      const g = r.grupo === 1 ? 1 : r.grupo === 3 ? 3 : 2;
       resumen[g].t++;
       if (r.whatsapp_click_at) resumen[g].e++;
     }
@@ -169,17 +169,17 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
       {hayGrupos && (
         <Tarjeta className="mb-5 p-5 sm:p-6">
           <TituloBloque>Inscritos por grupo de WhatsApp</TituloBloque>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-4">
             <Link href={conParams(BASE, { q: sp.q }, {})} className="rounded-xl border border-panel-line p-4 hover:border-panel-faint">
               <p className="text-[12px] font-medium text-panel-muted">Total inscritos</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums">{resumen[1].t + resumen[2].t}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{resumen[1].t + resumen[2].t + resumen[3].t}</p>
               <p className="mt-1 text-[12px] text-panel-muted">
-                Ya en un grupo: <strong className="text-panel-ink">{resumen[1].e + resumen[2].e}</strong> · Faltan entrar: <strong className="text-panel-ink">{resumen[1].t + resumen[2].t - resumen[1].e - resumen[2].e}</strong>
+                Ya en un grupo: <strong className="text-panel-ink">{resumen[1].e + resumen[2].e + resumen[3].e}</strong> · Faltan entrar: <strong className="text-panel-ink">{resumen[1].t + resumen[2].t + resumen[3].t - resumen[1].e - resumen[2].e - resumen[3].e}</strong>
               </p>
             </Link>
-            {[1, 2].map((g) => (
+            {[1, 2, 3].map((g) => (
               <Link key={g} href={conParams(BASE, { q: sp.q }, { grupo: String(g) })} className="rounded-xl border border-panel-line p-4 hover:border-panel-faint">
-                <p className="text-[12px] font-medium text-panel-muted">Grupo {g}{g === 1 ? " (lleno)" : ""}</p>
+                <p className="text-[12px] font-medium text-panel-muted">Grupo {g}{g === 1 ? " (lleno)" : g === 3 ? " · sábado 19:30" : ""}</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">{resumen[g].t}</p>
                 <p className="mt-1 text-[12px] text-panel-muted">
                   Entraron: <strong className="text-panel-ink">{resumen[g].e}</strong> · Faltan entrar: <strong className="text-panel-ink">{resumen[g].t - resumen[g].e}</strong>
@@ -220,9 +220,10 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
             <div className="mt-2">
               <Chips
                 items={[
-                  { href: conParams(BASE, actuales, { grupo: null }), label: "Los dos grupos", activo: !sp.grupo },
+                  { href: conParams(BASE, actuales, { grupo: null }), label: "Todos los grupos", activo: !sp.grupo },
                   { href: conParams(BASE, actuales, { grupo: "1" }), label: "Grupo 1 (lleno)", activo: sp.grupo === "1" },
                   { href: conParams(BASE, actuales, { grupo: "2" }), label: "Grupo 2", activo: sp.grupo === "2" },
+                  { href: conParams(BASE, actuales, { grupo: "3" }), label: "Grupo 3 · sábado", activo: sp.grupo === "3" },
                 ]}
               />
             </div>

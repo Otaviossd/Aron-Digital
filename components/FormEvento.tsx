@@ -3,20 +3,20 @@
 import { useState } from "react";
 import { enviarEvento } from "@/components/Rastreo";
 import { fbTrack } from "@/lib/metaPixel";
-import { EVENTO, WHATSAPP_EVENTO_URL } from "@/lib/config";
+import { EVENTO, WHATSAPP_EVENTO_SABADO_URL, WHATSAPP_EVENTO_URL } from "@/lib/config";
 
 type Estado = "idle" | "enviando" | "listo" | "error";
 
 // compacto: sin etiquetas visibles (los placeholders las reemplazan) y campos más bajos, para que el
 // formulario entre junto con el título en una sola pantalla (hero de la página).
-export default function FormEvento({ id = "evt", compacto = false }: { id?: string; compacto?: boolean }) {
+export default function FormEvento({ id = "evt", compacto = false, sabado = false }: { id?: string; compacto?: boolean; sabado?: boolean }) {
   const etiqueta = compacto ? "sr-only" : "mb-2 block text-xs font-medium text-muted";
   const campo = `w-full rounded-xl border border-white/15 bg-black/50 ${compacto ? "px-4 py-3" : "px-4 py-3.5"} text-base text-ink outline-none transition placeholder:text-faint focus:border-accent/70 focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_16%,transparent)]`;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [estado, setEstado] = useState<Estado>("idle");
-  const [errorCampo, setErrorCampo] = useState<"name" | "email" | "phone" | "server" | null>(null);
+  const [errorCampo, setErrorCampo] = useState<"name" | "email" | "phone" | "server" | "ya_inscrito" | null>(null);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -26,16 +26,16 @@ export default function FormEvento({ id = "evt", compacto = false }: { id?: stri
       const res = await fetch("/api/evento-inscripcion", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), phone: phone.trim() }),
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), phone: phone.trim(), sesion: sabado ? "sabado" : undefined }),
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || !data?.ok) {
-        setErrorCampo((data?.error as "name" | "email" | "phone") || "server");
+        setErrorCampo((data?.error as "name" | "email" | "phone" | "ya_inscrito") || "server");
         setEstado("error");
         return;
       }
-      enviarEvento("/clase-gratis", "lead");
-      fbTrack("Lead", { content_name: "Clase gratis presencial 20/12" });
+      enviarEvento(sabado ? "/clase-sabado" : "/clase-gratis", "lead");
+      fbTrack("Lead", { content_name: sabado ? "Clase gratis presencial sábado 19/12" : "Clase gratis presencial 20/12" });
       setEstado("listo");
     } catch {
       setErrorCampo("server");
@@ -60,7 +60,7 @@ export default function FormEvento({ id = "evt", compacto = false }: { id?: stri
           Último paso: entrá al grupo de WhatsApp de la clase. Ahí avisamos la dirección exacta y el horario. Acordate: el sorteo de las Viggo es solo para quienes estén presentes en la clase.
         </p>
         <a
-          href={WHATSAPP_EVENTO_URL}
+          href={sabado ? WHATSAPP_EVENTO_SABADO_URL : WHATSAPP_EVENTO_URL}
           target="_blank"
           rel="noreferrer"
           onClick={clickWhatsapp}
@@ -137,6 +137,11 @@ export default function FormEvento({ id = "evt", compacto = false }: { id?: stri
       >
         {estado === "enviando" ? "Reservando..." : "Reservar mi lugar gratis"}
       </button>
+      {errorCampo === "ya_inscrito" && (
+        <p className="mt-1 rounded-xl border border-accent/30 bg-accent/10 p-3 text-sm leading-snug text-ink">
+          Ya estás inscrito en la clase del domingo {EVENTO.fechaTexto.split(" ").slice(1).join(" ")}. Es la misma clase, no hace falta anotarte de nuevo. Si no entraste al grupo de WhatsApp, escribinos y te lo pasamos.
+        </p>
+      )}
       {errorCampo === "server" && <p className="mt-1 text-sm text-red-400">No pudimos guardar tu inscripción. Probá de nuevo.</p>}
       {!compacto && (
       <p className="mt-3 text-xs leading-relaxed text-faint">

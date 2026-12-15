@@ -72,6 +72,19 @@ export const EVENTO = {
   metaInscritos: 500,
 } as const;
 
+// Segunda tanda de la misma clase: sábado 19/12 a las 19:30. Las tandas del domingo (grupo 1 y 2) ya están llenas.
+// Las inscripciones se guardan en el mismo evento (EVENTO.slug) con grupo = 3, así el panel las cuenta juntas.
+// IMPORTANTE: reemplazar WHATSAPP_EVENTO_SABADO_URL por el link real del grupo antes de publicar.
+export const WHATSAPP_EVENTO_SABADO_URL = process.env.NEXT_PUBLIC_WHATSAPP_EVENTO_SABADO_URL || "PENDIENTE_LINK_GRUPO_SABADO";
+export const SABADO = {
+  grupo: 3,
+  fecha: "2026-12-19",
+  fechaTexto: "Sábado 19 de diciembre",
+  hora: "19:30",
+  inicio: "2026-12-19T19:30:00-03:00", // para la cuenta regresiva (hora de Paraguay)
+  horaTexto: "19:30 hs (Paraguay)",
+} as const;
+
 // Alias/CBU de transferencia para que los alumnos de la academia presencial paguen la cuota mensual
 // (no hay cobro automático por tarjeta todavía). Se muestra en el email de recordatorio solo si está
 // definido. Para activarlo: NEXT_PUBLIC_ACADEMIA_ALIAS_PAGO en Vercel (ej. "alias.lno.academy").
@@ -98,6 +111,7 @@ export const PAGINAS = [
   { nombre: "Gracias: pago pendiente", ruta: "/gracias/pendiente", detalle: "Hotmart > URL para Compras a la espera de pago", lista: true },
   { nombre: "Gracias: pago en análisis", ruta: "/gracias/analisis", detalle: "Hotmart > URL para Compras a la Espera del Análisis de Crédito", lista: true },
   { nombre: "Acceso de alumnos", ruta: "/entrar", detalle: "Login de la área de miembros (link para la Hotmart: área de miembros externa)", lista: true },
+  { nombre: "Clase gratis presencial, sábado (19/12 19:30)", ruta: "/clase-sabado", detalle: "Misma clase, tanda nueva solo para gente que no esté anotada en el domingo; al anotarse entra al grupo 3 de WhatsApp", lista: true },
   { nombre: "Clase gratis presencial (20/12)", ruta: "/clase-gratis", detalle: "Inscripción con nombre, email y WhatsApp para la clase gratuita en la LNO Academy; al anotarse entra al grupo de WhatsApp del evento", lista: true },
 ] as const;
 

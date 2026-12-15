@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { ACADEMIA_ALIAS_PAGO, BRAND, EVENTO, WHATSAPP_EVENTO_GRUPO1_URL, WHATSAPP_EVENTO_URL } from "@/lib/config";
+import { ACADEMIA_ALIAS_PAGO, BRAND, EVENTO, SABADO, WHATSAPP_EVENTO_GRUPO1_URL, WHATSAPP_EVENTO_SABADO_URL, WHATSAPP_EVENTO_URL } from "@/lib/config";
 
 // Utilidades del panel de la Academia (/panel). Todo en hora de Paraguay.
 
@@ -41,6 +41,9 @@ export function mensajeCobro(c: { nombre: string; periodo: string; valor: number
 }
 
 export function mensajeInvitacionGrupo(nombre: string, grupo: number = 2) {
+  if (grupo === 3) {
+    return `Hola ${primerNombre(nombre)}! Te anotaste para la clase gratis de barbería del ${SABADO.fechaTexto.toLowerCase()} a las ${SABADO.horaTexto} en ${EVENTO.lugar}. Entrá al grupo de WhatsApp para recibir la ubicación y las novedades. Acordate: el sorteo de máquinas es solo para quienes estén presentes en la clase. ${WHATSAPP_EVENTO_SABADO_URL}`;
+  }
   return `Hola ${primerNombre(nombre)}! Te anotaste para la clase gratis de barbería del ${EVENTO.fechaTexto.toLowerCase()} a las ${EVENTO.horaTexto} en ${EVENTO.lugar}. Entrá al grupo de WhatsApp para recibir la ubicación y las novedades. Acordate: el sorteo de máquinas es solo para quienes estén presentes en la clase. ${grupo === 1 ? WHATSAPP_EVENTO_GRUPO1_URL : WHATSAPP_EVENTO_URL}`;
 }
 
