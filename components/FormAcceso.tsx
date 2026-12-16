@@ -35,7 +35,7 @@ export default function FormAcceso({ modo, error }: Props) {
     if (err) return setEstado("error");
     // Asegura que la sesión quedó guardada en las cookies antes de cambiar de página.
     await supabase.auth.getSession();
-    window.location.href = modo === "equipo" ? "/admin" : "/aulas";
+    window.location.href = modo === "equipo" ? "/equipo" : "/aulas";
   }
 
   return (

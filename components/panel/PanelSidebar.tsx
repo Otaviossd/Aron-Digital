@@ -38,6 +38,7 @@ export const NAV: Grupo[] = [
       { href: "/admin", label: "Admin del curso", icono: "externo", soloAdmin: true, externo: true },
     ],
   },
+  { id: "cuenta", label: "Mi acceso", icono: "admin", href: "/panel/cuenta" },
 ];
 
 export default function PanelSidebar({ email, rolEtiqueta, esAdminCompleto }: { email: string; rolEtiqueta: string; esAdminCompleto: boolean }) {
