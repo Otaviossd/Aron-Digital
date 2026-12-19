@@ -1,0 +1,105 @@
+// Turmas de la academia presencial: se definen en un solo lugar para que la página de
+// inscripción, la API y el panel hablen de lo mismo. Para cambiar precios, horarios o cupos,
+// editá solo este archivo.
+
+export type Nivel = "iniciante" | "avanzado" | "educador";
+
+export const MATRICULA_GS = 150000;
+// La matrícula es gratis para quien está presente en la clase del 20/12. Pasada esa fecha se cobra.
+export const MATRICULA_GRATIS_HASTA = "2026-12-20T23:59:59-03:00";
+export const matriculaGratis = (ahora: Date = new Date()) => ahora.getTime() <= new Date(MATRICULA_GRATIS_HASTA).getTime();
+export const matriculaDe = (ahora: Date = new Date()) => (matriculaGratis(ahora) ? 0 : MATRICULA_GS);
+
+export const NIVELES: Record<
+  Nivel,
+  { nombre: string; titulo: string; para: string; aprenderas: string[]; mensualidad: number; cupos: number }
+> = {
+  iniciante: {
+    nombre: "Iniciante",
+    titulo: "Barbería desde cero",
+    para: "Para quien recién empieza y quiere una base real.",
+    aprenderas: [
+      "Herramientas, postura y manejo de la máquina y la tijera",
+      "Fundamentos de la barbería, paso a paso",
+      "Tus primeros cortes, con práctica en la academia",
+      "Cómo trabajar con clientes de verdad",
+    ],
+    mensualidad: 300000,
+    cupos: 20,
+  },
+  avanzado: {
+    nombre: "Avanzado",
+    titulo: "Subí de nivel",
+    para: "Para barberos que ya cortan y quieren verse más profesionales y cobrar más.",
+    aprenderas: [
+      "Cortes avanzados y exclusivos de Aaron",
+      "Degradados y acabados más limpios y rápidos",
+      "Cómo mejorar tu precisión y tu estilo",
+      "Cómo posicionarte y cobrar más por tu trabajo",
+    ],
+    mensualidad: 350000,
+    cupos: 20,
+  },
+  educador: {
+    nombre: "The Barber Legacy",
+    titulo: "The Barber Legacy",
+    para: "Para barberos avanzados que quieren cortar mejor, enseñar y convertirse en educadores. Solo 10 lugares.",
+    aprenderas: [
+      "Cortar mejor, con la técnica de Aaron",
+      "Cómo enseñar: estructura de clase y cómo explicar un corte",
+      "Cómo convertirte en profesor y armar tus propios cursos",
+      "Mentoría directa en un grupo reducido de 10 personas",
+    ],
+    mensualidad: 400000,
+    cupos: 10,
+  },
+};
+
+export const DIAS = [
+  { k: "lun", nombre: "Lunes" },
+  { k: "mar", nombre: "Martes" },
+  { k: "mie", nombre: "Miércoles" },
+  { k: "jue", nombre: "Jueves" },
+  { k: "vie", nombre: "Viernes" },
+  { k: "sab", nombre: "Sábado" },
+  { k: "dom", nombre: "Domingo" },
+] as const;
+
+export const HORAS = ["10:00", "13:00", "18:00"] as const;
+
+export type Turma = {
+  key: string;
+  dia: string;
+  hora: string;
+  nivel: Nivel;
+  mensualidad: number;
+  cupos: number;
+  label: string;
+};
+
+function nivelDe(dia: string, hora: string): Nivel {
+  if (dia === "lun" && hora === "10:00") return "educador";
+  if (dia === "lun" && (hora === "13:00" || hora === "18:00")) return "avanzado";
+  if (dia === "mar" && hora === "10:00") return "avanzado";
+  return "iniciante";
+}
+
+export const TURMAS: Turma[] = DIAS.flatMap((d) =>
+  HORAS.map((hora) => {
+    const nivel = nivelDe(d.k, hora);
+    const n = NIVELES[nivel];
+    return {
+      key: `${d.k}-${hora.slice(0, 2)}`,
+      dia: d.nombre,
+      hora,
+      nivel,
+      mensualidad: n.mensualidad,
+      cupos: n.cupos,
+      label: `${n.nombre} · ${d.nombre} ${hora} hs`,
+    };
+  }),
+);
+
+export const turmaPorKey = (key: string) => TURMAS.find((t) => t.key === key) ?? null;
+
+export const fmtGs = (n: number) => `Gs ${n.toLocaleString("es-PY").replace(/,/g, ".")}`;

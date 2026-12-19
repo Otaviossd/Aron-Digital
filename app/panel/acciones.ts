@@ -213,3 +213,57 @@ export async function rechazarPago(formData: FormData) {
   await admin.from("pagos_manuales").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", id).eq("status", "pending");
   listo(volver, "Pago rechazado.");
 }
+
+// ---------------------------------------------------------------- inscripciones a la academia (página /academia)
+
+// Aprueba una inscripción: crea (o reusa) la turma, da de alta al alumno y deja pagado el cobro del mes.
+export async function aprobarInscripcion(formData: FormData) {
+  const volver = texto(formData, "volver") || "/panel/inscripciones";
+  await exigirEquipo();
+  const id = texto(formData, "id");
+  if (!id) fallo(volver, "Falta la inscripción.");
+  const admin = createAdminClient();
+  const { data: ins } = await admin.from("inscripciones_academia").select("*").eq("id", id).maybeSingle();
+  if (!ins) fallo(volver, "No encontramos la inscripción.");
+  if (ins.status === "approved") listo(volver, "Esa inscripción ya estaba aprobada.");
+
+  let turmaId: string | null = null;
+  const { data: t0 } = await admin.from("academia_turmas").select("id").eq("nome", ins.turma_label).maybeSingle();
+  if (t0) turmaId = t0.id;
+  else {
+    const { data: t1 } = await admin.from("academia_turmas").insert({ nome: ins.turma_label, horario: ins.turma_label, activo: true }).select("id").single();
+    turmaId = t1?.id ?? null;
+  }
+
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Asuncion" });
+  const { data: alumno, error } = await admin
+    .from("academia_alumnos")
+    .insert({
+      name: ins.nombre,
+      phone: ins.phone,
+      email: ins.email,
+      plan_valor: ins.mensualidad_gs,
+      dia_vencimiento: Math.min(28, Math.max(1, Number(hoy.slice(8, 10)))),
+      turma_id: turmaId,
+      origen: "Inscripción web",
+    })
+    .select("id")
+    .single();
+  if (error || !alumno) fallo(volver, "No se pudo crear el alumno. Probá de nuevo.");
+
+  await admin.from("academia_cobros").upsert(
+    { alumno_id: alumno.id, periodo: hoy.slice(0, 7), valor: ins.mensualidad_gs, vence_at: hoy, pagado_at: new Date().toISOString(), pago_metodo: "transferencia" },
+    { onConflict: "alumno_id,periodo" },
+  );
+  await admin.from("inscripciones_academia").update({ status: "approved", reviewed_at: new Date().toISOString(), alumno_id: alumno.id }).eq("id", id);
+  listo(volver, `${ins.nombre} fue aprobado y ya está en ${ins.turma_label}.`);
+}
+
+export async function rechazarInscripcion(formData: FormData) {
+  const volver = texto(formData, "volver") || "/panel/inscripciones";
+  await exigirEquipo();
+  const id = texto(formData, "id");
+  if (!id) fallo(volver, "Falta la inscripción.");
+  await createAdminClient().from("inscripciones_academia").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", id);
+  listo(volver, "Inscripción rechazada: el lugar quedó libre.");
+}

@@ -111,6 +111,7 @@ export const PAGINAS = [
   { nombre: "Gracias: pago pendiente", ruta: "/gracias/pendiente", detalle: "Hotmart > URL para Compras a la espera de pago", lista: true },
   { nombre: "Gracias: pago en análisis", ruta: "/gracias/analisis", detalle: "Hotmart > URL para Compras a la Espera del Análisis de Crédito", lista: true },
   { nombre: "Acceso de alumnos", ruta: "/entrar", detalle: "Login de la área de miembros (link para la Hotmart: área de miembros externa)", lista: true },
+  { nombre: "Inscripción a la academia presencial (QR del evento)", ruta: "/academia", detalle: "Elegir turma (iniciante, avanzado, The Barber Legacy), pagar por alias y adjuntar el comprobante de la primera mensualidad", lista: true },
   { nombre: "Clase gratis presencial, sábado (19/12 19:30)", ruta: "/clase-sabado", detalle: "Misma clase, tanda nueva solo para gente que no esté anotada en el domingo; al anotarse entra al grupo 3 de WhatsApp", lista: true },
   { nombre: "Clase gratis presencial (20/12)", ruta: "/clase-gratis", detalle: "Inscripción con nombre, email y WhatsApp para la clase gratuita en la LNO Academy; al anotarse entra al grupo de WhatsApp del evento", lista: true },
 ] as const;
@@ -168,6 +169,13 @@ export const COSTOS = {
 
 // Pago por transferencia en guaraníes (alias / QR). Cambiá los datos con las variables de la Vercel
 // NEXT_PUBLIC_PAGO_ALIAS y NEXT_PUBLIC_PAGO_TITULAR; el QR va en public/pago/qr.png.
+// Alias para pagar la matrícula y la primera mensualidad de la academia presencial. Si no hay uno propio
+// (NEXT_PUBLIC_ACADEMIA_ALIAS_INSCRIPCION en Vercel), usa el mismo alias de los pagos por transferencia.
+export const ACADEMIA_INSCRIPCION_PAGO = {
+  alias: process.env.NEXT_PUBLIC_ACADEMIA_ALIAS_INSCRIPCION || process.env.NEXT_PUBLIC_PAGO_ALIAS || "0994518139",
+  titular: process.env.NEXT_PUBLIC_ACADEMIA_TITULAR_INSCRIPCION || process.env.NEXT_PUBLIC_PAGO_TITULAR || "María Alice",
+} as const;
+
 export const PAGO_TRANSFERENCIA = {
   alias: process.env.NEXT_PUBLIC_PAGO_ALIAS || "0994518139",
   titular: process.env.NEXT_PUBLIC_PAGO_TITULAR || "María Alice",
