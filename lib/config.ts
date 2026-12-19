@@ -173,7 +173,7 @@ export const COSTOS = {
 // Es independiente del alias de los cursos online. Para mostrar "A nombre de ...", completá el titular.
 export const ACADEMIA_INSCRIPCION_PAGO = {
   alias: process.env.NEXT_PUBLIC_ACADEMIA_ALIAS_INSCRIPCION || "9435478",
-  titular: process.env.NEXT_PUBLIC_ACADEMIA_TITULAR_INSCRIPCION || "",
+  titular: process.env.NEXT_PUBLIC_ACADEMIA_TITULAR_INSCRIPCION || "Aaron Dalla Rosa",
 } as const;
 
 export const PAGO_TRANSFERENCIA = {
