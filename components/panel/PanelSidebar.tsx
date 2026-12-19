@@ -27,6 +27,7 @@ export const NAV: Grupo[] = [
     icono: "captacion",
     hijos: [
       { href: "/panel/captacion", label: "Clase gratis 20/12", icono: "calendario" },
+      { href: "/panel/captacion/sorteo", label: "Sorteo", icono: "captacion" },
       { href: "/panel/pagos", label: "Pagos por transferencia", icono: "financiero" },
     ],
   },

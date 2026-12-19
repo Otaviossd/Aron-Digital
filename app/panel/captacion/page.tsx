@@ -197,6 +197,9 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
           sub={`Clase gratis presencial · ${EVENTO.lugar}`}
           acciones={
             <>
+              <LinkBoton href="/panel/captacion/sorteo" icono="captacion" tipo="primario">
+                Sorteo
+              </LinkBoton>
               <LinkBoton href={PAGINA} icono="pagina" externo>
                 Ver página de captura
               </LinkBoton>

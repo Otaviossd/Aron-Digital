@@ -234,9 +234,9 @@ const BTN = "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowr
 export const clasePrimario = cx(BTN, "bg-panel-accent text-white shadow-[0_2px_8px_rgba(229,56,59,0.3)] hover:bg-panel-accent-hover");
 export const claseContorno = cx(BTN, "border border-panel-line-strong bg-panel-card text-panel-ink hover:border-panel-faint");
 // Botón chico de acción en fila de tabla ("Editar" con borde rojo de la referencia).
-export const claseAccion = "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-panel-accent/35 px-2.5 text-[12px] font-medium text-panel-accent transition hover:bg-panel-accent-soft";
-export const claseAccionGris = "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-panel-line-strong px-2.5 text-[12px] font-medium text-panel-muted transition hover:border-panel-faint hover:text-panel-ink";
-export const claseAccionOk = "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-panel-ok/35 px-2.5 text-[12px] font-medium text-panel-ok transition hover:bg-panel-ok-soft";
+export const claseAccion = "inline-flex h-9 touch-manipulation select-none items-center gap-1 whitespace-nowrap active:scale-95 sm:h-7 rounded-full border border-panel-accent/35 px-2.5 text-[12px] font-medium text-panel-accent transition hover:bg-panel-accent-soft";
+export const claseAccionGris = "inline-flex h-9 touch-manipulation select-none items-center gap-1 whitespace-nowrap active:scale-95 sm:h-7 rounded-full border border-panel-line-strong px-2.5 text-[12px] font-medium text-panel-muted transition hover:border-panel-faint hover:text-panel-ink";
+export const claseAccionOk = "inline-flex h-9 touch-manipulation select-none items-center gap-1 whitespace-nowrap active:scale-95 sm:h-7 rounded-full border border-panel-ok/35 px-2.5 text-[12px] font-medium text-panel-ok transition hover:bg-panel-ok-soft";
 
 export function LinkBoton({ href, icono, children, tipo = "contorno", externo }: { href: string; icono?: NombreIcono; children: ReactNode; tipo?: "primario" | "contorno"; externo?: boolean }) {
   const clase = tipo === "primario" ? clasePrimario : claseContorno;
