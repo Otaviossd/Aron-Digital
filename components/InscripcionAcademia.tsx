@@ -178,7 +178,7 @@ export default function InscripcionAcademia() {
 
           <div className="mt-6 rounded-2xl border border-white/10 bg-black/20 p-4">
             <div className="flex items-baseline justify-between text-[15px]">
-              <span className="text-white/70">Matrícula</span>
+              <span className="text-white/70">Matrícula (se paga una sola vez)</span>
               <span className="flex items-baseline gap-2">
                 <span className="text-white/45 line-through">{fmtGs(MATRICULA_GS)}</span>
                 {matricula === 0 && <span className="font-semibold text-accent">Gratis hoy</span>}
@@ -186,7 +186,7 @@ export default function InscripcionAcademia() {
             </div>
             {matricula === 0 && <p className="mt-1 text-xs text-white/50">Válido solo para quienes están presentes hoy en la clase.</p>}
             <div className="mt-3 flex items-baseline justify-between text-[15px]">
-              <span className="text-white/70">Primera mensualidad (adelantada)</span>
+              <span className="text-white/70">Primera mensualidad (se paga al inscribirte)</span>
               <span className="font-semibold">{fmtGs(turma.mensualidad)}</span>
             </div>
             <div className="mt-3 flex items-baseline justify-between border-t border-white/10 pt-3">
