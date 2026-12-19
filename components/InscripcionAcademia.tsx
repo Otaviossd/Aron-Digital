@@ -21,15 +21,18 @@ export default function InscripcionAcademia() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [hecho, setHecho] = useState(false);
+  const [matriculaHoy, setMatriculaHoy] = useState<number | null>(null);
 
   useEffect(() => {
+    // La fecha se lee en el navegador (no durante el prerender): la matrícula es gratis solo hasta el 20/12.
+    setMatriculaHoy(matriculaDe());
     fetch("/api/academia-cupos", { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => setAgotadas(Array.isArray(j.agotadas) ? j.agotadas : []))
       .catch(() => {});
   }, []);
 
-  const matricula = matriculaDe();
+  const matricula = matriculaHoy ?? MATRICULA_GS;
   const n = NIVELES[nivel];
   const turmasNivel = TURMAS.filter((t) => t.nivel === nivel);
 
