@@ -41,11 +41,5 @@ async function Contenido() {
     .filter((r) => r.name?.trim())
     .map((r) => ({ id: r.id, nombre: r.name, grupo: r.grupo === 1 ? 1 : r.grupo === 3 ? 3 : 2 }));
 
-  return (
-    <>
-      <h1 className="mb-1 text-xl font-semibold">Sorteo</h1>
-      <p className="mb-6 text-[14px] text-panel-muted">Elegí el grupo, tocá “Sortear” y listo. Si la persona no está, tocá “No está” y sale otra. Nadie se repite.</p>
-      <Sorteo participantes={participantes} />
-    </>
-  );
+  return <Sorteo participantes={participantes} />;
 }
