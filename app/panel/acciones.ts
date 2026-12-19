@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { normalizarTelefono } from "@/lib/telefono";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { liberarPago } from "@/lib/pagoManual";
-import { CUPOS_SALON, labelSalon, salonesDe, salonPorOrden, turmaPorKey } from "@/lib/turmas";
+import { CUPOS_SALON, TURMAS, labelSalon, salonesDe, salonPorOrden, turmaPorKey } from "@/lib/turmas";
 
 // Acciones del panel (/panel). Todas vuelven a la página desde donde se llamaron ("volver"),
 // cierran el panel lateral y muestran un aviso (?ok=...) o, si algo falló, lo dejan abierto con
@@ -136,6 +136,26 @@ export async function guardarGrupo(formData: FormData) {
   const { error } = id ? await supabase.from("academia_turmas").update(fila).eq("id", id) : await supabase.from("academia_turmas").insert(fila);
   if (error) fallo(volver, `No se pudo guardar: ${error.message}`);
   listo(volver, id ? `Grupo "${nome}" actualizado.` : `Grupo "${nome}" creado.`);
+}
+
+// Crea de una vez todos los grupos de la academia presencial (cada turma y, en los turnos de 20, sus dos salones).
+// Solo agrega los que faltan: se puede apretar varias veces sin duplicar nada.
+export async function crearGruposAcademia(volver: string, _formData: FormData) {
+  const supabase = await exigirEquipo();
+  const { data: existentes, error: e0 } = await supabase.from("academia_turmas").select("nome");
+  if (e0) fallo(volver, `No se pudo leer los grupos: ${e0.message}`);
+  const ya = new Set((existentes ?? []).map((g) => g.nome));
+  const nuevos: { nome: string; horario: string; notes: string; activo: boolean }[] = [];
+  for (const t of TURMAS) {
+    for (let sa = 1; sa <= salonesDe(t.cupos); sa++) {
+      const nome = labelSalon(t.label, sa, t.cupos);
+      if (!ya.has(nome)) nuevos.push({ nome, horario: `${t.dia} ${t.hora} hs`, notes: `${CUPOS_SALON} lugares${salonesDe(t.cupos) > 1 ? ` · Salón ${sa}` : ""}`, activo: true });
+    }
+  }
+  if (nuevos.length === 0) listo(volver, "Ya estaban todos los grupos creados.");
+  const { error } = await supabase.from("academia_turmas").insert(nuevos);
+  if (error) fallo(volver, `No se pudieron crear los grupos: ${error.message}`);
+  listo(volver, `Listo: se crearon ${nuevos.length} grupos.`);
 }
 
 export async function cambiarActivoGrupo(id: string, activo: boolean, volver: string, _formData: FormData) {
