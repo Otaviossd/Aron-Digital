@@ -169,11 +169,11 @@ export const COSTOS = {
 
 // Pago por transferencia en guaraníes (alias / QR). Cambiá los datos con las variables de la Vercel
 // NEXT_PUBLIC_PAGO_ALIAS y NEXT_PUBLIC_PAGO_TITULAR; el QR va en public/pago/qr.png.
-// Alias para pagar la matrícula y la primera mensualidad de la academia presencial. Si no hay uno propio
-// (NEXT_PUBLIC_ACADEMIA_ALIAS_INSCRIPCION en Vercel), usa el mismo alias de los pagos por transferencia.
+// Alias de Aaron para pagar la primera mensualidad (y la matrícula, cuando corresponde) de la academia presencial.
+// Es independiente del alias de los cursos online. Para mostrar "A nombre de ...", completá el titular.
 export const ACADEMIA_INSCRIPCION_PAGO = {
-  alias: process.env.NEXT_PUBLIC_ACADEMIA_ALIAS_INSCRIPCION || process.env.NEXT_PUBLIC_PAGO_ALIAS || "0994518139",
-  titular: process.env.NEXT_PUBLIC_ACADEMIA_TITULAR_INSCRIPCION || process.env.NEXT_PUBLIC_PAGO_TITULAR || "María Alice",
+  alias: process.env.NEXT_PUBLIC_ACADEMIA_ALIAS_INSCRIPCION || "9435478",
+  titular: process.env.NEXT_PUBLIC_ACADEMIA_TITULAR_INSCRIPCION || "",
 } as const;
 
 export const PAGO_TRANSFERENCIA = {
