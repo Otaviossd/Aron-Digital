@@ -4,7 +4,7 @@ import { aprobarInscripcion, rechazarInscripcion } from "@/app/panel/acciones";
 import { Estado, Tarjeta, TituloBloque, Vacio, claseAccion, claseAccionGris } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtFechaHora, sesionPanel, waLink } from "@/lib/panel";
-import { TURMAS, fmtGs } from "@/lib/turmas";
+import { CUPOS_SALON, TURMAS, fmtGs, labelSalon, salonPorOrden, salonesDe } from "@/lib/turmas";
 
 export const metadata = { title: "Inscripciones a la academia" };
 
@@ -21,6 +21,7 @@ type Ins = {
   total_gs: number;
   comprobante_path: string;
   status: string;
+  alumno_id: string | null;
 };
 
 export default function InscripcionesPage() {
@@ -55,9 +56,33 @@ async function Contenido() {
   );
   const pendientes = filas.filter((p) => p.status === "pending");
   const resto = filas.filter((p) => p.status !== "pending");
-  const ocupadas = new Map<string, number>();
-  for (const f of filas) if (f.status !== "rejected") ocupadas.set(f.turma_key, (ocupadas.get(f.turma_key) ?? 0) + 1);
-  const conLugares = TURMAS.filter((t) => (ocupadas.get(t.key) ?? 0) > 0);
+
+  // Salón de cada inscripción: por orden de llegada, 10 al Salón 1 y 10 al Salón 2 (turnos de 20).
+  // Si ya está aprobada, se usa el salón real donde quedó el alumno.
+  const salonDe = new Map<string, number>();
+  const porTurma = new Map<string, Ins[]>();
+  for (const f of filas) if (f.status !== "rejected") porTurma.set(f.turma_key, [...(porTurma.get(f.turma_key) ?? []), f]);
+  for (const lista of porTurma.values()) {
+    lista.sort((a, b) => a.created_at.localeCompare(b.created_at));
+    lista.forEach((f, i) => salonDe.set(f.id, salonPorOrden(i)));
+  }
+  const alumnoIds = filas.filter((f) => f.alumno_id).map((f) => f.alumno_id as string);
+  if (alumnoIds.length) {
+    const { data: als } = await admin.from("academia_alumnos").select("id, turma_id").in("id", alumnoIds);
+    const turmaIds = [...new Set((als ?? []).map((a) => a.turma_id).filter(Boolean))] as string[];
+    const { data: tts } = turmaIds.length ? await admin.from("academia_turmas").select("id, nome").in("id", turmaIds) : { data: [] as { id: string; nome: string }[] };
+    const nombre = new Map((tts ?? []).map((t) => [t.id, t.nome]));
+    for (const f of filas) {
+      const a = (als ?? []).find((x) => x.id === f.alumno_id);
+      const m = /Salón (\d)$/.exec(nombre.get(a?.turma_id ?? "") ?? "");
+      if (m) salonDe.set(f.id, Number(m[1]));
+    }
+  }
+  const etiqueta = (p: Ins) => {
+    const t = TURMAS.find((x) => x.key === p.turma_key);
+    return t && p.status !== "rejected" ? labelSalon(p.turma_label, salonDe.get(p.id) ?? 1, t.cupos) : p.turma_label;
+  };
+  const conLugares = TURMAS.filter((t) => (porTurma.get(t.key)?.length ?? 0) > 0);
 
   const fila = (p: Ins) => (
     <Tarjeta key={p.id} className="mb-3 p-4">
@@ -69,7 +94,7 @@ async function Contenido() {
             {p.phone ? ` · ${p.phone}` : ""}
           </p>
           <p className="mt-1 text-[13px]">
-            {p.turma_label} · {fmtGs(p.total_gs)}
+            {etiqueta(p)} · {fmtGs(p.total_gs)}
             {p.matricula_gs === 0 ? " (sin matrícula)" : ` (incluye matrícula ${fmtGs(p.matricula_gs)})`} · <span className="text-panel-faint">{fmtFechaHora(p.created_at)}</span>
           </p>
           <div className="mt-2 flex gap-4 text-[13px] font-medium">
@@ -114,14 +139,29 @@ async function Contenido() {
         <TituloBloque>Lugares ocupados por turma</TituloBloque>
         {conLugares.length ? (
           <Tarjeta className="grid gap-x-6 gap-y-1 p-4 text-[13px] sm:grid-cols-2">
-            {conLugares.map((t) => (
-              <p key={t.key} className="flex justify-between gap-3">
-                <span>{t.label}</span>
-                <span className="font-semibold">
-                  {ocupadas.get(t.key)} / {t.cupos}
-                </span>
-              </p>
-            ))}
+            {conLugares.map((t) => {
+              const lista = porTurma.get(t.key) ?? [];
+              const n = salonesDe(t.cupos);
+              return (
+                <div key={t.key} className="flex flex-col gap-0.5">
+                  <p className="flex justify-between gap-3">
+                    <span className="font-medium">{t.label}</span>
+                    <span className="font-semibold">
+                      {lista.length} / {t.cupos}
+                    </span>
+                  </p>
+                  {n > 1 &&
+                    Array.from({ length: n }, (_, i) => i + 1).map((sa) => (
+                      <p key={sa} className="flex justify-between gap-3 pl-3 text-panel-muted">
+                        <span>Salón {sa}</span>
+                        <span>
+                          {lista.filter((f) => salonDe.get(f.id) === sa).length} / {CUPOS_SALON}
+                        </span>
+                      </p>
+                    ))}
+                </div>
+              );
+            })}
           </Tarjeta>
         ) : (
           <Vacio icono="alerta">Todavía no hay inscripciones.</Vacio>

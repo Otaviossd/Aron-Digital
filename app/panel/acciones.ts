@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { normalizarTelefono } from "@/lib/telefono";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { liberarPago } from "@/lib/pagoManual";
+import { CUPOS_SALON, labelSalon, salonesDe, salonPorOrden, turmaPorKey } from "@/lib/turmas";
 
 // Acciones del panel (/panel). Todas vuelven a la página desde donde se llamaron ("volver"),
 // cierran el panel lateral y muestran un aviso (?ok=...) o, si algo falló, lo dejan abierto con
@@ -227,11 +228,43 @@ export async function aprobarInscripcion(formData: FormData) {
   if (!ins) fallo(volver, "No encontramos la inscripción.");
   if (ins.status === "approved") listo(volver, "Esa inscripción ya estaba aprobada.");
 
+  // Salón automático: por orden de inscripción, las primeras 10 van al Salón 1 y las siguientes 10 al Salón 2.
+  // Si el salón que le toca ya está lleno (por aprobaciones fuera de orden), pasa al otro que tenga lugar.
+  const turmaDef = turmaPorKey(ins.turma_key);
+  const cupos = turmaDef?.cupos ?? CUPOS_SALON;
+  const nSalones = salonesDe(cupos);
+  let salon = 1;
+  if (nSalones > 1) {
+    const { data: vigentes } = await admin
+      .from("inscripciones_academia")
+      .select("id")
+      .eq("turma_key", ins.turma_key)
+      .neq("status", "rejected")
+      .order("created_at", { ascending: true });
+    const pos = Math.max(0, (vigentes ?? []).findIndex((v) => v.id === ins.id));
+    salon = Math.min(nSalones, salonPorOrden(pos));
+    const ocupacion = async (n: number) => {
+      const { data: tt } = await admin.from("academia_turmas").select("id").eq("nome", labelSalon(ins.turma_label, n, cupos)).maybeSingle();
+      if (!tt) return 0;
+      const { count } = await admin.from("academia_alumnos").select("id", { count: "exact", head: true }).eq("turma_id", tt.id);
+      return count ?? 0;
+    };
+    if ((await ocupacion(salon)) >= CUPOS_SALON) {
+      for (let n = 1; n <= nSalones; n++) {
+        if (n !== salon && (await ocupacion(n)) < CUPOS_SALON) {
+          salon = n;
+          break;
+        }
+      }
+    }
+  }
+  const nombreTurma = labelSalon(ins.turma_label, salon, cupos);
+
   let turmaId: string | null = null;
-  const { data: t0 } = await admin.from("academia_turmas").select("id").eq("nome", ins.turma_label).maybeSingle();
+  const { data: t0 } = await admin.from("academia_turmas").select("id").eq("nome", nombreTurma).maybeSingle();
   if (t0) turmaId = t0.id;
   else {
-    const { data: t1 } = await admin.from("academia_turmas").insert({ nome: ins.turma_label, horario: ins.turma_label, activo: true }).select("id").single();
+    const { data: t1 } = await admin.from("academia_turmas").insert({ nome: nombreTurma, horario: nombreTurma, activo: true }).select("id").single();
     turmaId = t1?.id ?? null;
   }
 
@@ -256,7 +289,7 @@ export async function aprobarInscripcion(formData: FormData) {
     { onConflict: "alumno_id,periodo" },
   );
   await admin.from("inscripciones_academia").update({ status: "approved", reviewed_at: new Date().toISOString(), alumno_id: alumno.id }).eq("id", id);
-  listo(volver, `${ins.nombre} fue aprobado y ya está en ${ins.turma_label}.`);
+  listo(volver, `${ins.nombre} fue aprobado y ya está en ${nombreTurma}.`);
 }
 
 export async function rechazarInscripcion(formData: FormData) {

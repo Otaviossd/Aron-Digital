@@ -38,7 +38,7 @@ export const NIVELES: Record<
       "Cómo posicionarte y cobrar más por tu trabajo",
     ],
     mensualidad: 350000,
-    cupos: 20,
+    cupos: 10,
   },
   educador: {
     nombre: "The Barber Legacy",
@@ -103,3 +103,11 @@ export const TURMAS: Turma[] = DIAS.flatMap((d) =>
 export const turmaPorKey = (key: string) => TURMAS.find((t) => t.key === key) ?? null;
 
 export const fmtGs = (n: number) => `Gs ${n.toLocaleString("es-PY").replace(/,/g, ".")}`;
+
+// Salones: cada salón tiene 10 lugares y su propio profesor. Los turnos de 20 personas (iniciante) se
+// reparten solos en dos salones por orden de inscripción: las primeras 10 al Salón 1 y las siguientes 10 al Salón 2.
+// Los turnos de 10 (avanzado y The Barber Legacy) tienen un solo salón. El alumno no ve nada de esto.
+export const CUPOS_SALON = 10;
+export const salonesDe = (cupos: number) => Math.max(1, Math.ceil(cupos / CUPOS_SALON));
+export const salonPorOrden = (posicion: number) => Math.floor(posicion / CUPOS_SALON) + 1; // posicion empieza en 0
+export const labelSalon = (labelTurma: string, salon: number, cupos: number) => (salonesDe(cupos) > 1 ? `${labelTurma} · Salón ${salon}` : labelTurma);
