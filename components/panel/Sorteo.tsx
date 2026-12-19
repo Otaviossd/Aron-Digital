@@ -5,18 +5,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 export type Participante = { id: string; nombre: string; grupo: number };
 type Registro = { id: string; nombre: string; grupo: number; premio: string; presente: boolean };
 type Vista = "1" | "2" | "3" | "todos";
-type Pieza = { id: number; dx: number; dy: number; r: number; c: string; w: number; h: number; d: number };
 
-const LLAVE = "sorteo-clase-gratis-v1";
+// v2: empieza limpio (se descarta lo que haya quedado guardado de pruebas anteriores).
+const LLAVE = "sorteo-clase-gratis-v2";
 const VERDE = "#5dff94";
-const COLORES = [VERDE, "#ffffff", "#b6ffd0", "#2fd46a", "#e8fff0"];
 
 const alAzar = (n: number) => {
   const a = new Uint32Array(1);
   crypto.getRandomValues(a);
   return a[0] % n;
 };
-const entre = (a: number, b: number) => a + (alAzar(10000) / 10000) * (b - a);
 
 // Nombres en formato "Juan Pérez" aunque se hayan escrito en mayúsculas.
 const bonito = (t: string) => t.trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
@@ -24,7 +22,7 @@ const bonito = (t: string) => t.trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/
 export default function Sorteo({ participantes }: { participantes: Participante[] }) {
   const [vista, setVista] = useState<Vista>("3");
   const [premio, setPremio] = useState("");
-  const [sacados, setSacados] = useState<string[]>([]);
+  const [sacados, setSacados] = useState<string[]>([]); // ya confirmados: no vuelven a salir
   const [historial, setHistorial] = useState<Registro[]>([]);
   const [fase, setFase] = useState<"listo" | "girando" | "ganador">("listo");
   const [mostrado, setMostrado] = useState("");
@@ -34,7 +32,6 @@ export default function Sorteo({ participantes }: { participantes: Participante[
   const [verLista, setVerLista] = useState(false);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [sonido, setSonido] = useState(true);
-  const [confeti, setConfeti] = useState<Pieza[]>([]);
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audio = useRef<AudioContext | null>(null);
@@ -46,8 +43,10 @@ export default function Sorteo({ participantes }: { participantes: Participante[
         setSacados(g.sacados ?? []);
         setHistorial(g.historial ?? []);
       }
+      localStorage.removeItem("sorteo-clase-gratis-v1");
     } catch {}
   }, []);
+  // Solo se guarda lo confirmado ("Está presente" o "No está"): un sorteo a medias no queda registrado.
   const guardar = (s: string[], h: Registro[]) => {
     try {
       localStorage.setItem(LLAVE, JSON.stringify({ sacados: s, historial: h }));
@@ -64,8 +63,7 @@ export default function Sorteo({ participantes }: { participantes: Participante[
   const disponibles = useMemo(() => delGrupo.filter((p) => !sacados.includes(p.id)), [delGrupo, sacados]);
   const cuenta = (g: number) => participantes.filter((p) => p.grupo === g).length;
 
-  // Sonidos simples (sin archivos): un "tic" al pasar cada nombre y una fanfarria al ganar.
-  const nota = (freq: number, dur: number, tipo: OscillatorType = "sine", vol = 0.08, retraso = 0) => {
+  const nota = (freq: number, dur: number, tipo: OscillatorType = "sine", vol = 0.06, retraso = 0) => {
     if (!sonido) return;
     try {
       audio.current ??= new AudioContext();
@@ -83,16 +81,6 @@ export default function Sorteo({ participantes }: { participantes: Participante[
     } catch {}
   };
 
-  function lanzarConfeti() {
-    const piezas: Pieza[] = Array.from({ length: 90 }, (_, i) => {
-      const ang = entre(-Math.PI, 0) + entre(-0.25, 0.25);
-      const fuerza = entre(260, 760);
-      return { id: i, dx: Math.cos(ang) * fuerza, dy: Math.sin(ang) * fuerza, r: entre(-720, 720), c: COLORES[alAzar(COLORES.length)], w: entre(7, 14), h: entre(12, 26), d: entre(0, 0.25) };
-    });
-    setConfeti(piezas);
-    setTimeout(() => setConfeti([]), 3600);
-  }
-
   function sortear() {
     if (fase === "girando" || disponibles.length === 0) return;
     const elegido = disponibles[alAzar(disponibles.length)];
@@ -106,32 +94,37 @@ export default function Sorteo({ participantes }: { participantes: Participante[
         setMostrado(bonito(elegido.nombre));
         setTick((t) => t + 1);
         setGanador(elegido);
-        const s = [...sacados, elegido.id];
-        setSacados(s);
-        guardar(s, historial);
         setFase("ganador");
-        [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.45, "triangle", 0.1, i * 0.11));
-        lanzarConfeti();
+        [523, 659, 784].forEach((f, i) => nota(f, 0.4, "triangle", 0.08, i * 0.1));
         return;
       }
       setMostrado(bonito(delGrupo[alAzar(delGrupo.length)].nombre));
       setTick((t) => t + 1);
-      nota(520 + paso * 12, 0.05, "square", 0.025);
+      nota(520 + paso * 12, 0.04, "square", 0.02);
       timer.current = setTimeout(girar, 50 + Math.pow(paso / total, 3) * 520);
     };
     girar();
   }
 
+  // Confirma al sorteado: "presente" = ganó; "no está" = queda fuera y sale otro. En ambos casos no vuelve a salir.
   function cerrar(presente: boolean, otra: boolean) {
     if (!ganador) return;
     const h = [{ id: ganador.id, nombre: bonito(ganador.nombre), grupo: ganador.grupo, premio: premio.trim(), presente }, ...historial];
+    const s = [...sacados, ganador.id];
     setHistorial(h);
-    guardar(sacados, h);
+    setSacados(s);
+    guardar(s, h);
     setGanador(null);
     setMostrado("");
-    setConfeti([]);
     setFase("listo");
     if (otra) setTimeout(sortear, 80);
+  }
+
+  // Si se tocó por error: no queda registrado y la persona sigue en el sorteo.
+  function anular() {
+    setGanador(null);
+    setMostrado("");
+    setFase("listo");
   }
 
   function reiniciar() {
@@ -144,7 +137,7 @@ export default function Sorteo({ participantes }: { participantes: Participante[
     guardar([], []);
   }
 
-  // Teclado, para manejarlo desde el notebook sin mouse: Espacio = sortear · P = presente · N = no está.
+  // Teclado: Espacio = sortear · P = presente · N = no está · Esc = anular.
   const teclas = useRef<(e: KeyboardEvent) => void>(() => {});
   teclas.current = (e) => {
     const t = e.target as HTMLElement;
@@ -154,6 +147,7 @@ export default function Sorteo({ participantes }: { participantes: Participante[
       sortear();
     } else if (fase === "ganador" && e.key.toLowerCase() === "p") cerrar(true, false);
     else if (fase === "ganador" && e.key.toLowerCase() === "n") cerrar(false, true);
+    else if (fase === "ganador" && e.key === "Escape") anular();
   };
   useEffect(() => {
     const f = (e: KeyboardEvent) => teclas.current(e);
@@ -167,129 +161,112 @@ export default function Sorteo({ participantes }: { participantes: Participante[
   };
 
   const ganadores = historial.filter((h) => h.presente);
-  const chip = "touch-manipulation select-none rounded-full px-4 py-2 text-[14px] font-semibold transition active:scale-95 disabled:opacity-40";
-  const nombreLargo = mostrado.length > 22;
+  const pill = "touch-manipulation select-none rounded-full px-3.5 py-1.5 text-[13px] font-medium transition active:scale-95 disabled:opacity-40";
+  const suave = "bg-white/[0.07] text-white/80 hover:bg-white/[0.12]";
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-hidden bg-[#050d08] font-sans text-white">
+    <div className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#0a0a0b] font-sans text-white">
       <style>{`
-        @keyframes so-entra{0%{opacity:0;transform:translateY(38%) scale(.96);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
-        @keyframes so-gana{0%{transform:scale(.7);opacity:0}55%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
-        @keyframes so-brilla{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.9;transform:scale(1.06)}}
-        @keyframes so-conf{0%{transform:translate(0,0) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 520px)) rotate(var(--r));opacity:0}}
-        @keyframes so-pulso{0%,100%{box-shadow:0 0 0 0 rgba(93,255,148,.55),0 10px 50px rgba(93,255,148,.35)}50%{box-shadow:0 0 0 18px rgba(93,255,148,0),0 10px 70px rgba(93,255,148,.5)}}
+        @keyframes so-entra{0%{opacity:0;transform:translateY(24%)}100%{opacity:1;transform:none}}
+        @keyframes so-gana{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
         @media (prefers-reduced-motion:reduce){.so-anim{animation:none!important}}
       `}</style>
 
-      {/* Fondo: resplandor verde y retícula suave */}
-      <div className="so-anim pointer-events-none absolute left-1/2 top-[42%] h-[90vmin] w-[90vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(93,255,148,0.28),rgba(93,255,148,0.06)_45%,transparent_70%)]" style={{ animation: fase === "girando" ? "so-brilla 0.9s ease-in-out infinite" : fase === "ganador" ? "so-brilla 2.4s ease-in-out infinite" : undefined }} />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)", backgroundSize: "56px 56px", maskImage: "radial-gradient(ellipse at center,#000 20%,transparent 75%)" }} />
-
-      {/* Barra de arriba */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
+      {/* Barra de arriba: discreta, se resalta al pasar el mouse */}
+      <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-5 sm:px-10">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-lno.png" alt="" className="h-10 w-10 rounded-xl" />
-          <div className="leading-tight">
-            <p className="text-[15px] font-bold tracking-tight">La Nueva Ola Academy</p>
-            <p className="text-[12px] text-white/55">Sorteo · Clase gratis</p>
-          </div>
+          <img src="/logo-lno.png" alt="" className="h-8 w-8 rounded-lg" />
+          <p className="text-[14px] font-semibold tracking-tight text-white/90">La Nueva Ola Academy</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 opacity-60 transition-opacity hover:opacity-100 focus-within:opacity-100">
           {(["1", "2", "3", "todos"] as Vista[]).map((v) => {
             const activo = vista === v;
             const n = v === "todos" ? participantes.length : cuenta(Number(v));
             return (
-              <button key={v} type="button" disabled={fase === "girando"} onClick={() => setVista(v)} className={`${chip} ${activo ? "bg-[#5dff94] text-[#04130a]" : "bg-white/10 text-white/85 hover:bg-white/15"}`}>
-                {v === "todos" ? "Todos" : `Grupo ${v}`} <span className={activo ? "text-[#04130a]/60" : "text-white/45"}>· {n}</span>
+              <button key={v} type="button" disabled={fase === "girando"} onClick={() => setVista(v)} className={`${pill} ${activo ? "bg-white text-[#0a0a0b]" : suave}`}>
+                {v === "todos" ? "Todos" : `Grupo ${v}`} <span className={activo ? "text-[#0a0a0b]/50" : "text-white/40"}>{n}</span>
               </button>
             );
           })}
-          <button type="button" onClick={() => setSonido((s) => !s)} className={`${chip} bg-white/10 text-white/85 hover:bg-white/15`} aria-label="Sonido">{sonido ? "🔊" : "🔇"}</button>
-          <button type="button" onClick={pantalla} className={`${chip} bg-white/10 text-white/85 hover:bg-white/15`}>{pantallaCompleta ? "Salir de pantalla completa" : "Pantalla completa"}</button>
-          <button type="button" onClick={() => setCajon(true)} className={`${chip} bg-white/10 text-white/85 hover:bg-white/15`}>Historial ({historial.length})</button>
-          <a href="/panel/captacion" className={`${chip} border border-white/20 text-white/70 hover:bg-white/10`}>Salir</a>
+          <span className="mx-1 h-4 w-px bg-white/15" />
+          <button type="button" onClick={() => setSonido((s) => !s)} className={`${pill} ${suave}`} aria-label="Sonido">{sonido ? "Sonido" : "Mudo"}</button>
+          <button type="button" onClick={pantalla} className={`${pill} ${suave}`}>{pantallaCompleta ? "Salir de pantalla completa" : "Pantalla completa"}</button>
+          <button type="button" onClick={() => setCajon(true)} className={`${pill} ${suave}`}>Historial {historial.length > 0 ? historial.length : ""}</button>
+          <a href="/panel/captacion" className={`${pill} text-white/60 hover:text-white`}>Salir</a>
         </div>
       </header>
 
       {/* Escenario */}
-      <main className="relative z-10 flex h-[calc(100%-176px)] min-h-[300px] flex-col items-center justify-center px-6 text-center">
-        <div className="mb-5 w-full max-w-xl">
-          <input
-            value={premio}
-            onChange={(e) => setPremio(e.target.value)}
-            placeholder="¿Qué se sortea? (ej: Máquina Viggo)"
-            className="w-full border-b border-white/15 bg-transparent pb-2 text-center text-[clamp(1.1rem,2.6vw,1.9rem)] font-semibold text-[#5dff94] outline-none placeholder:text-white/30 focus:border-[#5dff94]/70"
-          />
-        </div>
+      <main className="flex min-h-0 flex-1 flex-col items-center justify-center px-8 text-center">
+        <input
+          value={premio}
+          onChange={(e) => setPremio(e.target.value)}
+          placeholder="¿Qué se sortea?"
+          className="mb-8 w-full max-w-md border-b border-white/10 bg-transparent pb-2 text-center text-[clamp(1.1rem,1.8vw,1.6rem)] font-medium text-white/80 outline-none placeholder:text-white/25 focus:border-white/40"
+        />
 
         {fase === "listo" && (
           <div className="flex flex-col items-center">
-            <p className="text-[clamp(2.4rem,8vw,6.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em]">
-              {disponibles.length > 0 ? "¿Quién se lleva el premio?" : "Ya no queda nadie para sortear"}
-            </p>
-            <p className="mt-5 text-[clamp(1rem,2vw,1.5rem)] text-white/55">
-              {disponibles.length} {disponibles.length === 1 ? "persona" : "personas"} en el sorteo{vista === "todos" ? "" : ` · Grupo ${vista}`}
+            <p className="text-[clamp(2.2rem,6.5vw,6rem)] font-bold leading-[1] tracking-[-0.04em]">{disponibles.length > 0 ? "Sorteo" : "No queda nadie"}</p>
+            <p className="mt-5 text-[clamp(1rem,1.6vw,1.4rem)] text-white/45">
+              {disponibles.length} {disponibles.length === 1 ? "persona" : "personas"}{vista === "todos" ? "" : ` · Grupo ${vista}`}
             </p>
           </div>
         )}
 
         {fase !== "listo" && (
-          <div className="flex w-full max-w-[96vw] flex-col items-center">
-            {fase === "ganador" && <p className="so-anim mb-3 text-[clamp(1rem,2.4vw,1.8rem)] font-bold text-[#5dff94]" style={{ animation: "so-gana .5s ease-out both" }}>¡Tenemos ganador!</p>}
+          <div className="flex w-full max-w-[94vw] flex-col items-center">
             <p
               key={tick}
-              className={`so-anim text-balance font-extrabold leading-[0.98] tracking-[-0.045em] ${nombreLargo ? "text-[clamp(2.6rem,8.5vw,7.5rem)]" : "text-[clamp(3.4rem,12vw,11rem)]"} ${fase === "ganador" ? "text-white drop-shadow-[0_0_40px_rgba(93,255,148,0.55)]" : "text-white/70"}`}
-              style={{ animation: fase === "ganador" ? "so-gana .55s cubic-bezier(.2,1.4,.4,1) both" : "so-entra .16s ease-out both" }}
+              className={`so-anim text-balance font-bold leading-[1] tracking-[-0.045em] ${mostrado.length > 22 ? "text-[clamp(2.4rem,7.5vw,6.5rem)]" : "text-[clamp(3rem,10vw,9rem)]"} ${fase === "ganador" ? "text-white" : "text-white/45"}`}
+              style={{ animation: fase === "ganador" ? "so-gana .35s ease-out both" : "so-entra .12s ease-out both" }}
             >
               {mostrado}
             </p>
-            {fase === "ganador" && ganador && <p className="mt-5 text-[clamp(1rem,2vw,1.5rem)] text-white/60">Grupo {ganador.grupo} · ¿Está presente?</p>}
-            {fase === "girando" && <p className="mt-5 text-[clamp(1rem,2vw,1.5rem)] text-white/45">Sorteando…</p>}
+            {fase === "ganador" && ganador && <p className="mt-6 text-[clamp(1rem,1.6vw,1.4rem)]" style={{ color: VERDE }}>Grupo {ganador.grupo} · ¿Está presente?</p>}
           </div>
         )}
-
-        {/* Confeti */}
-        <div className="pointer-events-none absolute left-1/2 top-[48%]">
-          {confeti.map((p) => (
-            <span key={p.id} className="so-anim absolute block rounded-[2px]" style={{ width: p.w, height: p.h, background: p.c, ["--dx" as string]: `${p.dx}px`, ["--dy" as string]: `${p.dy}px`, ["--r" as string]: `${p.r}deg`, animation: `so-conf 2.6s cubic-bezier(.15,.7,.4,1) ${p.d}s both` }} />
-          ))}
-        </div>
       </main>
 
       {/* Botones */}
-      <footer className="absolute inset-x-0 bottom-0 z-10 px-5 pb-6 sm:px-8">
-        {ganadores.length > 0 && fase !== "ganador" && (
-          <div className="mx-auto mb-4 flex max-w-5xl flex-wrap justify-center gap-2">
-            {ganadores.slice(0, 6).map((g, i) => (
-              <span key={g.id + i} className="rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] text-white/80">
-                {g.premio ? <span className="text-[#5dff94]">{g.premio} · </span> : null}
-                {g.nombre}
+      <footer className="px-6 pb-8 pt-4 sm:px-10">
+        {ganadores.length > 0 && fase === "listo" && (
+          <div className="mx-auto mb-5 flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-1 text-[13px] text-white/45">
+            {ganadores.slice(0, 5).map((g, i) => (
+              <span key={g.id + i}>
+                {g.premio ? `${g.premio}: ` : ""}
+                <span className="text-white/75">{g.nombre}</span>
               </span>
             ))}
           </div>
         )}
         {fase === "ganador" ? (
-          <div className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-2">
-            <button type="button" onClick={() => cerrar(true, false)} className="touch-manipulation select-none rounded-full bg-[#5dff94] px-8 py-5 text-[clamp(1.1rem,2.2vw,1.6rem)] font-extrabold text-[#04130a] transition active:scale-95">
-              ✓ Está presente
-            </button>
-            <button type="button" onClick={() => cerrar(false, true)} className="touch-manipulation select-none rounded-full border-2 border-white/30 bg-white/5 px-8 py-5 text-[clamp(1.1rem,2.2vw,1.6rem)] font-bold text-white transition active:scale-95">
-              ✗ No está, sortear otra
+          <div className="mx-auto max-w-3xl">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button type="button" onClick={() => cerrar(true, false)} className="touch-manipulation select-none rounded-full px-8 py-4 text-[clamp(1.05rem,1.8vw,1.4rem)] font-bold text-[#04130a] transition active:scale-95" style={{ background: VERDE }}>
+                Está presente
+              </button>
+              <button type="button" onClick={() => cerrar(false, true)} className="touch-manipulation select-none rounded-full border border-white/25 px-8 py-4 text-[clamp(1.05rem,1.8vw,1.4rem)] font-semibold text-white transition active:scale-95">
+                No está, sortear otra
+              </button>
+            </div>
+            <button type="button" onClick={anular} className="mx-auto mt-3 block touch-manipulation px-4 py-2 text-[13px] text-white/40 underline-offset-4 hover:text-white/70 hover:underline">
+              Anular este sorteo (fue sin querer)
             </button>
           </div>
         ) : (
-          <div className="mx-auto max-w-xl">
+          <div className="mx-auto max-w-md">
             <button
               type="button"
               onClick={sortear}
               disabled={fase === "girando" || disponibles.length === 0}
-              className="so-anim w-full touch-manipulation select-none rounded-full bg-[#5dff94] px-8 py-6 text-[clamp(1.4rem,3vw,2.2rem)] font-extrabold tracking-tight text-[#04130a] transition active:scale-95 disabled:opacity-40"
-              style={{ animation: fase === "listo" && disponibles.length > 0 ? "so-pulso 2.2s ease-in-out infinite" : undefined }}
+              className="w-full touch-manipulation select-none rounded-full px-8 py-5 text-[clamp(1.2rem,2vw,1.7rem)] font-bold text-[#04130a] transition active:scale-95 disabled:opacity-40"
+              style={{ background: VERDE }}
             >
-              {fase === "girando" ? "Sorteando…" : "SORTEAR"}
+              {fase === "girando" ? "Sorteando…" : "Sortear"}
             </button>
-            <p className="mt-2 text-center text-[12px] text-white/35">Atajos: Espacio para sortear · P presente · N no está</p>
+            <p className="mt-3 text-center text-[12px] text-white/30">Espacio: sortear · P: presente · N: no está · Esc: anular</p>
           </div>
         )}
       </footer>
@@ -297,42 +274,42 @@ export default function Sorteo({ participantes }: { participantes: Participante[
       {/* Historial y participantes */}
       {cajon && (
         <div className="absolute inset-0 z-20 flex justify-end bg-black/60" onClick={() => setCajon(false)}>
-          <aside className="h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-[#08140d] p-5" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-lg font-bold">Sorteados ({historial.length})</p>
-              <button type="button" onClick={() => setCajon(false)} className={`${chip} bg-white/10`}>Cerrar</button>
+          <aside className="h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-[#0f0f11] p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between">
+              <p className="text-lg font-semibold">Sorteados ({historial.length})</p>
+              <button type="button" onClick={() => setCajon(false)} className={`${pill} ${suave}`}>Cerrar</button>
             </div>
             {historial.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-white/20 p-4 text-[14px] text-white/55">Todavía no se sorteó a nadie. Nadie se repite: quien ya salió no vuelve a entrar al sorteo.</p>
+              <p className="rounded-2xl border border-dashed border-white/15 p-4 text-[14px] text-white/50">Todavía no se sorteó a nadie. Nadie se repite: quien ya salió no vuelve a entrar al sorteo.</p>
             ) : (
               <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10">
                 {historial.map((r, i) => (
                   <li key={r.id + i} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="truncate text-[15px] font-semibold">{r.nombre}</p>
-                      <p className="text-[12px] text-white/50">Grupo {r.grupo}{r.premio ? ` · ${r.premio}` : ""}</p>
+                      <p className="text-[12px] text-white/45">Grupo {r.grupo}{r.premio ? ` · ${r.premio}` : ""}</p>
                     </div>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold ${r.presente ? "bg-[#5dff94] text-[#04130a]" : "bg-white/10 text-white/60"}`}>{r.presente ? "Ganó" : "No estaba"}</span>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold ${r.presente ? "text-[#04130a]" : "bg-white/10 text-white/55"}`} style={r.presente ? { background: VERDE } : undefined}>{r.presente ? "Ganó" : "No estaba"}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setVerLista((v) => !v)} className={`${chip} bg-white/10`}>{verLista ? "Ocultar participantes" : `Ver participantes (${delGrupo.length})`}</button>
-              {historial.length > 0 &&
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setVerLista((v) => !v)} className={`${pill} ${suave}`}>{verLista ? "Ocultar participantes" : `Ver participantes (${delGrupo.length})`}</button>
+              {(historial.length > 0 || sacados.length > 0) &&
                 (confirmarBorrar ? (
                   <>
-                    <button type="button" onClick={reiniciar} className={`${chip} bg-[#ff5a5f] text-white`}>Sí, borrar todo</button>
-                    <button type="button" onClick={() => setConfirmarBorrar(false)} className={`${chip} bg-white/10`}>Cancelar</button>
+                    <button type="button" onClick={reiniciar} className={`${pill} bg-[#ff5a5f] text-white`}>Sí, borrar todo</button>
+                    <button type="button" onClick={() => setConfirmarBorrar(false)} className={`${pill} ${suave}`}>Cancelar</button>
                   </>
                 ) : (
-                  <button type="button" onClick={() => setConfirmarBorrar(true)} className={`${chip} border border-white/20 text-white/70`}>Empezar de cero</button>
+                  <button type="button" onClick={() => setConfirmarBorrar(true)} className={`${pill} border border-white/20 text-white/70`}>Empezar de cero</button>
                 ))}
             </div>
             {verLista && (
               <ul className="mt-4 grid gap-y-1 text-[14px]">
                 {delGrupo.map((p) => (
-                  <li key={p.id} className={sacados.includes(p.id) ? "text-white/30 line-through" : "text-white/80"}>{bonito(p.nombre)}</li>
+                  <li key={p.id} className={sacados.includes(p.id) ? "text-white/25 line-through" : "text-white/75"}>{bonito(p.nombre)}</li>
                 ))}
               </ul>
             )}
