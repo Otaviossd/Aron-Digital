@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { aprobarInscripcion, rechazarInscripcion } from "@/app/panel/acciones";
-import BotonEnviar from "@/components/panel/BotonEnviar";
-import { Estado, Tarjeta, TituloBloque, Vacio, claseAccion, claseAccionGris } from "@/components/panel/ui";
+import AccionesInscripcion from "@/components/panel/AccionesInscripcion";
+import ActualizarSolo from "@/components/panel/ActualizarSolo";
+import { Estado, Tarjeta, TituloBloque, Vacio } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtFechaHora, sesionPanel, waLink } from "@/lib/panel";
 import { CUPOS_SALON, TURMAS, fmtGs, labelSalon, salonPorOrden, salonesDe } from "@/lib/turmas";
@@ -112,18 +112,7 @@ async function Contenido() {
           </div>
         </div>
         {p.status === "pending" ? (
-          <div className="flex gap-2">
-            <form action={aprobarInscripcion}>
-              <input type="hidden" name="id" value={p.id} />
-              <input type="hidden" name="volver" value="/panel/inscripciones" />
-              <BotonEnviar className={claseAccion} pendiente="Aprobando…">Aprobar</BotonEnviar>
-            </form>
-            <form action={rechazarInscripcion}>
-              <input type="hidden" name="id" value={p.id} />
-              <input type="hidden" name="volver" value="/panel/inscripciones" />
-              <BotonEnviar className={claseAccionGris} pendiente="Rechazando…">Rechazar</BotonEnviar>
-            </form>
-          </div>
+          <AccionesInscripcion id={p.id} />
         ) : (
           <Estado tono={p.status === "approved" ? "ok" : "rojo"}>{p.status === "approved" ? "Aprobada" : "Rechazada"}</Estado>
         )}
@@ -131,8 +120,60 @@ async function Contenido() {
     </Tarjeta>
   );
 
+  const capacidad = TURMAS.reduce((n, t) => n + t.cupos, 0);
+  const aprobadas = filas.filter((f) => f.status === "approved");
+  const vendidas = aprobadas.length;
+  const libres = Math.max(0, capacidad - vendidas - pendientes.length);
+  const cobrado = aprobadas.reduce((n, f) => n + (f.total_gs ?? 0), 0);
+  const porNivel = (nivel: string) => {
+    const t = TURMAS.filter((x) => x.nivel === nivel);
+    const llaves = new Set(t.map((x) => x.key));
+    return { vendidas: aprobadas.filter((f) => llaves.has(f.turma_key)).length, pend: pendientes.filter((f) => llaves.has(f.turma_key)).length, cap: t.reduce((n, x) => n + x.cupos, 0) };
+  };
+  const niveles = [
+    { nombre: "Iniciante", ...porNivel("iniciante") },
+    { nombre: "Avanzado", ...porNivel("avanzado") },
+    { nombre: "The Barber Legacy", ...porNivel("educador") },
+  ];
+
   return (
     <>
+      <ActualizarSolo />
+      <Tarjeta className="mb-8 p-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <div>
+            <p className="text-[13px] font-medium text-panel-muted">Vagas vendidas</p>
+            <p className="text-[44px] font-bold leading-none tracking-tight">
+              {vendidas}
+              <span className="ml-2 text-[20px] font-medium text-panel-faint">de {capacidad}</span>
+            </p>
+          </div>
+          <div className="text-right text-[13px] text-panel-muted">
+            <p>
+              <strong className="text-panel-ink">{pendientes.length}</strong> por aprobar · <strong className="text-panel-ink">{libres}</strong> libres
+            </p>
+            <p>
+              Cobrado: <strong className="text-panel-ink">{fmtGs(cobrado)}</strong>
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-panel-line">
+          <div className="bg-panel-ok" style={{ width: `${(vendidas / capacidad) * 100}%` }} />
+          <div className="bg-panel-accent/40" style={{ width: `${(pendientes.length / capacidad) * 100}%` }} />
+        </div>
+        <div className="mt-4 grid gap-2 text-[13px] sm:grid-cols-3">
+          {niveles.map((n) => (
+            <p key={n.nombre} className="flex justify-between gap-3 rounded-xl bg-panel-surface px-3 py-2">
+              <span className="text-panel-muted">{n.nombre}</span>
+              <span className="font-semibold">
+                {n.vendidas}
+                {n.pend > 0 && <span className="font-normal text-panel-faint"> +{n.pend}</span>} / {n.cap}
+              </span>
+            </p>
+          ))}
+        </div>
+      </Tarjeta>
+
       <TituloBloque>Por aprobar ({pendientes.length})</TituloBloque>
       {pendientes.length ? pendientes.map(fila) : <Vacio icono="alerta">No hay inscripciones pendientes.</Vacio>}
 

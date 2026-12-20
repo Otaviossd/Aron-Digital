@@ -247,15 +247,14 @@ export async function rechazarPago(formData: FormData) {
 // ---------------------------------------------------------------- inscripciones a la academia (página /academia)
 
 // Aprueba una inscripción: crea (o reusa) la turma, da de alta al alumno y deja pagado el cobro del mes.
-export async function aprobarInscripcion(formData: FormData) {
-  const volver = texto(formData, "volver") || "/panel/inscripciones";
-  await exigirEquipo();
-  const id = texto(formData, "id");
-  if (!id) fallo(volver, "Falta la inscripción.");
+type Resultado = { ok: boolean; mensaje: string };
+
+async function aprobarNucleo(id: string): Promise<Resultado> {
+  if (!id) return { ok: false, mensaje: "Falta la inscripción." };
   const admin = createAdminClient();
   const { data: ins } = await admin.from("inscripciones_academia").select("*").eq("id", id).maybeSingle();
-  if (!ins) fallo(volver, "No encontramos la inscripción.");
-  if (ins.status === "approved") listo(volver, "Esa inscripción ya estaba aprobada.");
+  if (!ins) return { ok: false, mensaje: "No encontramos la inscripción." };
+  if (ins.status === "approved") return { ok: true, mensaje: "Esa inscripción ya estaba aprobada." };
 
   // Salón automático: por orden de inscripción, las primeras 10 van al Salón 1 y las siguientes 10 al Salón 2.
   // Si el salón que le toca ya está lleno (por aprobaciones fuera de orden), pasa al otro que tenga lugar.
@@ -311,14 +310,38 @@ export async function aprobarInscripcion(formData: FormData) {
     })
     .select("id")
     .single();
-  if (error || !alumno) fallo(volver, `No se pudo crear el alumno${error ? `: ${error.message}` : ""}. Probá de nuevo.`);
+  if (error || !alumno) return { ok: false, mensaje: `No se pudo crear el alumno${error ? `: ${error.message}` : ""}. Probá de nuevo.` };
 
   await admin.from("academia_cobros").upsert(
     { alumno_id: alumno.id, periodo: hoy.slice(0, 7), valor: ins.mensualidad_gs, vence_at: hoy, pagado_at: new Date().toISOString(), pago_metodo: "transferencia" },
     { onConflict: "alumno_id,periodo" },
   );
   await admin.from("inscripciones_academia").update({ status: "approved", reviewed_at: new Date().toISOString(), alumno_id: alumno.id }).eq("id", id);
-  listo(volver, `${ins.nombre} fue aprobado y ya está en ${nombreTurma}.`);
+  return { ok: true, mensaje: `${ins.nombre} fue aprobado y ya está en ${nombreTurma}.` };
+}
+
+export async function aprobarInscripcion(formData: FormData) {
+  const volver = texto(formData, "volver") || "/panel/inscripciones";
+  await exigirEquipo();
+  const r = await aprobarNucleo(texto(formData, "id"));
+  if (!r.ok) fallo(volver, r.mensaje);
+  listo(volver, r.mensaje);
+}
+
+// Versiones "rápidas": responden sin recargar la página; la pantalla se actualiza sola al instante.
+export async function aprobarInscripcionRapida(id: string): Promise<Resultado> {
+  await exigirEquipo();
+  const r = await aprobarNucleo(id);
+  if (r.ok) revalidatePath("/panel", "layout");
+  return r;
+}
+
+export async function rechazarInscripcionRapida(id: string): Promise<Resultado> {
+  await exigirEquipo();
+  const { error } = await createAdminClient().from("inscripciones_academia").update({ status: "rejected", reviewed_at: new Date().toISOString() }).eq("id", id);
+  if (error) return { ok: false, mensaje: `No se pudo rechazar: ${error.message}` };
+  revalidatePath("/panel", "layout");
+  return { ok: true, mensaje: "Inscripción rechazada: el lugar quedó libre." };
 }
 
 export async function rechazarInscripcion(formData: FormData) {
