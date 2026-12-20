@@ -296,13 +296,13 @@ export async function aprobarInscripcion(formData: FormData) {
       phone: ins.phone,
       email: ins.email,
       plan_valor: ins.mensualidad_gs,
-      dia_vencimiento: Math.min(28, Math.max(1, Number(hoy.slice(8, 10)))),
+      dia_vencimento: Math.min(28, Math.max(1, Number(hoy.slice(8, 10)))),
       turma_id: turmaId,
       origen: "Inscripción web",
     })
     .select("id")
     .single();
-  if (error || !alumno) fallo(volver, "No se pudo crear el alumno. Probá de nuevo.");
+  if (error || !alumno) fallo(volver, `No se pudo crear el alumno${error ? `: ${error.message}` : ""}. Probá de nuevo.`);
 
   await admin.from("academia_cobros").upsert(
     { alumno_id: alumno.id, periodo: hoy.slice(0, 7), valor: ins.mensualidad_gs, vence_at: hoy, pagado_at: new Date().toISOString(), pago_metodo: "transferencia" },
