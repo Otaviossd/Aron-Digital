@@ -102,6 +102,15 @@ export async function guardarAlumno(formData: FormData) {
     updated_at: new Date().toISOString(),
   };
 
+  if (!id) {
+    // Anti-duplicado: si se tocó el botón varias veces, no se crea el mismo alumno de nuevo.
+    const hace = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    let q = supabase.from("academia_alumnos").select("id", { count: "exact", head: true }).eq("name", name).gte("created_at", hace);
+    q = phone ? q.eq("phone", phone) : q.is("phone", null);
+    q = fila.turma_id ? q.eq("turma_id", fila.turma_id) : q.is("turma_id", null);
+    const { count } = await q;
+    if ((count ?? 0) > 0) listo(volver, `${name} ya estaba agregado.`);
+  }
   const { error } = id ? await supabase.from("academia_alumnos").update(fila).eq("id", id) : await supabase.from("academia_alumnos").insert(fila);
   if (error) fallo(volver, `No se pudo guardar: ${error.message}`, devolver);
 

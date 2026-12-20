@@ -1,6 +1,7 @@
 import { guardarAlumno, guardarGrupo } from "@/app/panel/acciones";
 import { ORIGENES } from "@/lib/panel";
 import { Campo, claseCampo, clasePrimario } from "./ui";
+import BotonEnviar from "./BotonEnviar";
 import Icono from "./Icono";
 
 export type AlumnoForm = {
@@ -88,9 +89,9 @@ export function FormAlumno({
         Alumno activo <span className="text-panel-faint">(se le generan cobros cada mes)</span>
       </label>
 
-      <button className={`${clasePrimario} w-full`}>
+      <BotonEnviar className={`${clasePrimario} w-full`}>
         <Icono n="check" className="h-4 w-4" /> {alumno ? "Guardar cambios" : "Agregar alumno"}
-      </button>
+      </BotonEnviar>
     </form>
   );
 }
@@ -119,9 +120,9 @@ export function FormGrupo({ grupo, volver }: { grupo?: GrupoForm; volver: string
         <input type="checkbox" name="activo" defaultChecked={grupo?.activo ?? true} className="h-4 w-4 accent-[var(--panel-accent)]" />
         Grupo activo
       </label>
-      <button className={`${clasePrimario} w-full`}>
+      <BotonEnviar className={`${clasePrimario} w-full`}>
         <Icono n="check" className="h-4 w-4" /> {grupo ? "Guardar cambios" : "Crear grupo"}
-      </button>
+      </BotonEnviar>
     </form>
   );
 }

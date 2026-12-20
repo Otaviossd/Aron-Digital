@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import BotonEnviar from "@/components/panel/BotonEnviar";
 import { cambiarActivoGrupo, crearGruposAcademia } from "@/app/panel/acciones";
 import { BotonImprimir } from "@/components/panel/Cliente";
 import { FormGrupo } from "@/components/panel/Formularios";
@@ -85,9 +86,9 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
             <>
               <BotonImprimir />
               <form action={crearGruposAcademia.bind(null, aqui)}>
-                <button className="inline-flex h-9 items-center gap-1.5 rounded-full border border-panel-line px-4 text-[13px] font-medium transition hover:bg-panel-line/40" title="Crea los grupos de todos los días y horarios, con sus salones. No duplica los que ya existen.">
+                <BotonEnviar className="inline-flex h-9 touch-manipulation items-center gap-1.5 rounded-full border border-panel-line px-4 text-[13px] font-medium transition hover:bg-panel-line/40" pendiente="Creando…">
                   Crear todos los grupos
-                </button>
+                </BotonEnviar>
               </form>
               <Link href={conParams(BASE, { ver: sp.ver }, { nuevo: "1" })} scroll={false} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-panel-accent px-4 text-[13px] font-medium text-white shadow-[0_2px_8px_rgba(229,56,59,0.3)] transition hover:bg-panel-accent-hover">
                 <Icono n="mas" className="h-4 w-4" /> Nuevo grupo

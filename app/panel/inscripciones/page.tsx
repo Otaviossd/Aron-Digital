@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { aprobarInscripcion, rechazarInscripcion } from "@/app/panel/acciones";
+import BotonEnviar from "@/components/panel/BotonEnviar";
 import { Estado, Tarjeta, TituloBloque, Vacio, claseAccion, claseAccionGris } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtFechaHora, sesionPanel, waLink } from "@/lib/panel";
@@ -115,12 +116,12 @@ async function Contenido() {
             <form action={aprobarInscripcion}>
               <input type="hidden" name="id" value={p.id} />
               <input type="hidden" name="volver" value="/panel/inscripciones" />
-              <button className={claseAccion}>Aprobar</button>
+              <BotonEnviar className={claseAccion} pendiente="Aprobando…">Aprobar</BotonEnviar>
             </form>
             <form action={rechazarInscripcion}>
               <input type="hidden" name="id" value={p.id} />
               <input type="hidden" name="volver" value="/panel/inscripciones" />
-              <button className={claseAccionGris}>Rechazar</button>
+              <BotonEnviar className={claseAccionGris} pendiente="Rechazando…">Rechazar</BotonEnviar>
             </form>
           </div>
         ) : (
