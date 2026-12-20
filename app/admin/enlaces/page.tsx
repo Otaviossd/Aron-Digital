@@ -49,7 +49,7 @@ export default function EnlacesPage() {
                     </div>
                   </div>
 
-                  {(p.ruta === "/captura" || p.ruta === "/ventas") && (
+                  {p.ruta === "/ventas-completa" && (
                   <>
                   <p className="mb-2 mt-5 text-xs font-medium text-muted">Con origen de la visita</p>
                   <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
