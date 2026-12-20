@@ -103,10 +103,7 @@ export const DIAS_BONO = 7;
 // Páginas públicas del sitio, para el panel del equipo (/admin/enlaces).
 // Cuando la página de ventas esté lista, cambia `lista` a true y aparece el enlace para copiar.
 export const PAGINAS = [
-  { nombre: "Página de captura", ruta: "/captura", detalle: "Lista de espera: email y grupo de WhatsApp", lista: true },
-  { nombre: "Página de ventas (funil de US$1)", ruta: "/ventas", detalle: "El funil oficial: entra por US$1 y pasa a la promo desde adentro", lista: true },
-  { nombre: "Página de venta directa", ruta: "/ventas-completa", detalle: "Para quien ya quiere comprar el curso completo de una vez, sin pasar por el US$1 (ideal para mandar por WhatsApp)", lista: true },
-  { nombre: "Checkout (US$1)", ruta: "/ventas#comprar", detalle: "Lleva directo al formulario de entrada por US$1; ideal para anuncios", lista: true },
+  { nombre: "Página de ventas (única)", ruta: "/ventas-completa", detalle: "Venta del curso en 3 opciones: 1 año, vitalicio y vitalicio + Cómo crecer en redes. La raíz, /captura y /ventas llevan acá. Se paga por transferencia y se pide por WhatsApp", lista: true },
   { nombre: "Gracias: compra aprobada", ruta: "/gracias", detalle: "Hotmart > URL para Compras Aprobadas", lista: true },
   { nombre: "Gracias: pago pendiente", ruta: "/gracias/pendiente", detalle: "Hotmart > URL para Compras a la espera de pago", lista: true },
   { nombre: "Gracias: pago en análisis", ruta: "/gracias/analisis", detalle: "Hotmart > URL para Compras a la Espera del Análisis de Crédito", lista: true },

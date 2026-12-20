@@ -12,8 +12,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Atajos: cualquiera de estas direcciones lleva a la página correcta.
     return [
-      { source: "/vendas", destination: "/ventas", permanent: false },
-      { source: "/venta", destination: "/ventas", permanent: false },
+      { source: "/vendas", destination: "/ventas-completa", permanent: false },
+      { source: "/venta", destination: "/ventas-completa", permanent: false },
       { source: "/login", destination: "/entrar", permanent: false },
       { source: "/acceso", destination: "/entrar", permanent: false },
       { source: "/alumnos", destination: "/aulas", permanent: false },

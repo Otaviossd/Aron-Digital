@@ -37,7 +37,7 @@ async function Inicio() {
           Entraste con <span className="text-ink">{email}</span>, pero no hay una compra activa con ese email. Si
           compraste con otro email, cerrá sesión y entrá con ese.
         </p>
-        <Link href="/ventas#comprar" className={ui.boton}>
+        <Link href="/ventas-completa#comprar" className={ui.boton}>
           Comprar acceso
         </Link>
       </div>

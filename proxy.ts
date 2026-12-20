@@ -15,10 +15,20 @@ function aviso(mensaje: string) {
 // Renova a sessão do Supabase e protege a área de aulas e o admin.
 // Nunca derruba as páginas públicas: se algo falhar na configuração, a página de venda continua abrindo.
 export async function proxy(request: NextRequest) {
+  // Venta única: el funil de US$1 y la promo de lanzamiento están desactivados. Solo se vende desde /ventas-completa
+  // (1 año, vitalicio y vitalicio + "Cómo crecer en redes"). La raíz, /captura y /ventas llevan ahí.
+  // Para reactivar el funil de US$1: FUNIL_US1_ACTIVO=1 en la Vercel (vuelve el comportamiento anterior).
+  const funilUs1 = process.env.FUNIL_US1_ACTIVO === "1";
+  const ruta = request.nextUrl.pathname;
+  if (!funilUs1 && (ruta === "/" || ruta === "/captura" || ruta === "/ventas")) {
+    const destino = request.nextUrl.clone();
+    destino.pathname = "/ventas-completa";
+    return NextResponse.redirect(destino);
+  }
   // A raiz do domínio leva à etapa atual: antes do lançamento "captura", depois "ventas".
   // A virada é automática no dia e hora da abertura (LANZAMIENTO_APERTURA). Para forçar: PAGINA_INICIAL=ventas ou PAGINA_INICIAL=captura_fija.
   const abierto = process.env.PAGINA_INICIAL === "ventas" || (process.env.PAGINA_INICIAL !== "captura_fija" && Date.now() >= new Date(LANZAMIENTO_APERTURA).getTime());
-  if (request.nextUrl.pathname === "/" || (abierto && request.nextUrl.pathname === "/captura")) {
+  if (ruta === "/" || (abierto && ruta === "/captura")) {
     const destino = request.nextUrl.clone();
     destino.pathname = abierto ? "/ventas" : "/captura";
     return NextResponse.redirect(destino);
