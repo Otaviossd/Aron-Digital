@@ -84,21 +84,32 @@ function nivelDe(dia: string, hora: string): Nivel {
   return "iniciante";
 }
 
-export const TURMAS: Turma[] = DIAS.flatMap((d) =>
-  HORAS.map((hora) => {
-    const nivel = nivelDe(d.k, hora);
-    const n = NIVELES[nivel];
-    return {
-      key: `${d.k}-${hora.slice(0, 2)}`,
-      dia: d.nombre,
-      hora,
-      nivel,
-      mensualidad: n.mensualidad,
-      cupos: n.cupos,
-      label: `${n.nombre} · ${d.nombre} ${hora} hs`,
-    };
-  }),
-);
+const armar = (d: { k: string; nombre: string }, hora: string, nivel: Nivel, sufijo = ""): Turma => {
+  const n = NIVELES[nivel];
+  return {
+    key: `${d.k}-${hora.slice(0, 2)}${sufijo}`,
+    dia: d.nombre,
+    hora,
+    nivel,
+    mensualidad: n.mensualidad,
+    cupos: n.cupos,
+    label: `${n.nombre} · ${d.nombre} ${hora} hs`,
+  };
+};
+
+// Turnos de Avanzado extra, a la misma hora que un turno de Iniciante (duplicados a propósito, para vender más
+// lugares; después se reorganizan). Martes y miércoles a las 13:00 y 18:00, 10 lugares cada uno.
+const AVANZADO_EXTRA: [string, string][] = [
+  ["mar", "13:00"],
+  ["mar", "18:00"],
+  ["mie", "13:00"],
+  ["mie", "18:00"],
+];
+
+export const TURMAS: Turma[] = [
+  ...DIAS.flatMap((d) => HORAS.map((hora) => armar(d, hora, nivelDe(d.k, hora)))),
+  ...AVANZADO_EXTRA.map(([dk, hora]) => armar(DIAS.find((d) => d.k === dk)!, hora, "avanzado", "-av")),
+];
 
 export const turmaPorKey = (key: string) => TURMAS.find((t) => t.key === key) ?? null;
 
