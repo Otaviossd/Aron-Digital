@@ -24,7 +24,7 @@ export default function InscripcionAcademia() {
   const [matriculaHoy, setMatriculaHoy] = useState<number | null>(null);
 
   useEffect(() => {
-    // La fecha se lee en el navegador (no durante el prerender): la matrícula es gratis solo hasta el 20/12.
+    // La fecha se lee en el navegador (no durante el prerender): la matrícula es gratis solo hasta el 11/01.
     setMatriculaHoy(matriculaDe());
     fetch("/api/academia-cupos", { cache: "no-store" })
       .then((r) => r.json())
@@ -196,12 +196,12 @@ export default function InscripcionAcademia() {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className={`text-base font-semibold ${matricula === 0 ? "text-white/40 line-through" : ""}`}>{fmtGs(MATRICULA_GS)}</p>
-                  {matricula === 0 && <p className="mt-0.5 text-base font-bold text-accent">GRATIS HOY</p>}
+                  {matricula === 0 && <p className="mt-0.5 text-base font-bold text-accent">GRATIS · hasta el 11/01</p>}
                 </div>
               </div>
               {matricula === 0 && (
                 <p className="mt-3 rounded-xl bg-accent/10 px-3 py-2 text-sm leading-snug text-white/80">
-                  La matrícula es gratis solo para quienes están presentes hoy en la clase.
+                  Inscribite hasta el 11 de enero y no pagás la matrícula: pagás solo la primera mensualidad.
                 </p>
               )}
 

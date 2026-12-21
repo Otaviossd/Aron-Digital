@@ -5,8 +5,8 @@
 export type Nivel = "iniciante" | "avanzado" | "educador";
 
 export const MATRICULA_GS = 150000;
-// La matrícula es gratis para quien está presente en la clase del 20/12. Pasada esa fecha se cobra.
-export const MATRICULA_GRATIS_HASTA = "2026-12-20T23:59:59-03:00";
+// La matrícula es gratis para quien está presente en la clase hasta el 11/01/2027. Pasada esa fecha se cobra.
+export const MATRICULA_GRATIS_HASTA = "2027-01-11T23:59:59-03:00";
 export const matriculaGratis = (ahora: Date = new Date()) => ahora.getTime() <= new Date(MATRICULA_GRATIS_HASTA).getTime();
 export const matriculaDe = (ahora: Date = new Date()) => (matriculaGratis(ahora) ? 0 : MATRICULA_GS);
 
