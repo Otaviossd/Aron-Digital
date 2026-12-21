@@ -196,12 +196,12 @@ export default function InscripcionAcademia() {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className={`text-base font-semibold ${matricula === 0 ? "text-white/40 line-through" : ""}`}>{fmtGs(MATRICULA_GS)}</p>
-                  {matricula === 0 && <p className="mt-0.5 text-base font-bold text-accent">GRATIS · hasta el 11/01</p>}
+                  {matricula === 0 && <p className="mt-0.5 text-base font-bold text-accent">GRATIS · por tiempo limitado</p>}
                 </div>
               </div>
               {matricula === 0 && (
                 <p className="mt-3 rounded-xl bg-accent/10 px-3 py-2 text-sm leading-snug text-white/80">
-                  Inscribite hasta el 11 de enero y no pagás la matrícula: pagás solo la primera mensualidad.
+                  Promo por tiempo limitado: si te inscribís ahora no pagás la matrícula, solo la primera mensualidad. Los lugares se están acabando.
                 </p>
               )}
 
