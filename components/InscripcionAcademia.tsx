@@ -142,7 +142,7 @@ export default function InscripcionAcademia() {
           </div>
           <h1 className="mt-6 text-3xl font-bold tracking-tight">Recibimos tu inscripción</h1>
           <p className="mt-3 text-base leading-relaxed text-[#5B636E]">
-            Gracias, {nombre.trim().split(/\s+/)[0]}. Vamos a revisar tu comprobante y te escribimos por WhatsApp para confirmar tu lugar.
+            Gracias, {nombre.trim().split(/\s+/)[0]}. Vamos a revisar tu comprobante y te enviamos por WhatsApp la confirmación de tu lugar y tu recibo de pago.
           </p>
           <div className="mt-8 rounded-2xl border border-[#E6E8EC] bg-[#F7F8FA] p-5 text-left">
             <Fila k="Turma" v={turma.label} />
@@ -262,6 +262,7 @@ export default function InscripcionAcademia() {
 
               <ul className="mt-5 grid gap-2.5 text-[15px] text-[#3A414A]">
                 <Punto>Los meses siguientes pagás {fmtGs(turma.mensualidad)} por mes.</Punto>
+                <Punto>Te enviamos tu recibo de pago por WhatsApp.</Punto>
                 <Punto>Si no querés seguir, avisás por WhatsApp y no pagás el mes siguiente.</Punto>
                 {matricula === 0 && <Punto>La matrícula gratis es por tiempo limitado.</Punto>}
               </ul>
@@ -322,7 +323,7 @@ export default function InscripcionAcademia() {
                 <span className="mt-1 max-w-full break-all text-sm text-[#5B636E]">{archivo ? archivo.name : "Foto, captura o PDF"}</span>
                 {archivo && <span className="mt-2 text-sm font-medium text-[#12A150]">Tocá para cambiarlo</span>}
               </label>
-              <p className="mt-4 text-sm leading-relaxed text-[#5B636E]">Subí solo el comprobante del pago. Lo revisamos y te confirmamos por WhatsApp.</p>
+              <p className="mt-4 text-sm leading-relaxed text-[#5B636E]">Subí solo el comprobante del pago. Lo revisamos y te enviamos por WhatsApp la confirmación de tu lugar y tu recibo de pago.</p>
             </Paso>
           )}
 
@@ -470,7 +471,7 @@ export default function InscripcionAcademia() {
             {[
               ["Elegís nivel y horario", "Ves al instante qué día empieza tu primera clase."],
               ["Transferís a nuestro alias", `Solo la primera mensualidad, directo a la cuenta de ${TITULAR}.`],
-              ["Subís el comprobante", "Lo revisamos y te confirmamos tu lugar por WhatsApp."],
+              ["Subís el comprobante", "Lo revisamos, confirmamos tu lugar y te enviamos tu recibo por WhatsApp."],
             ].map(([t, d], i) => (
               <li key={t} className="flex gap-4 md:flex-col">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-[15px] font-semibold">{i + 1}</span>
@@ -490,7 +491,7 @@ export default function InscripcionAcademia() {
       {/* Confianza */}
       <section className="mx-auto max-w-5xl px-5 py-14">
         <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Inscribite tranquilo</h2>
-        <div className="mt-7 grid gap-3 md:grid-cols-3">
+        <div className="mt-7 grid gap-3 md:grid-cols-2">
           {CONFIANZA.map(({ ic: Ico, t, d }) => (
             <div key={t} className="rounded-2xl border border-[#E6E8EC] p-5">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F6EE] text-[#12A150]">
@@ -567,7 +568,7 @@ const PREGUNTAS: [string, string][] = [
   ["¿Qué pago hoy?", "Solo la primera mensualidad. Mientras dure la promoción, la matrícula es gratis."],
   ["¿Necesito llevar herramientas?", "Escribinos por WhatsApp antes de empezar y te contamos qué traer según tu nivel."],
   ["¿Puedo dejar cuando quiera?", "Sí. Pagás mes a mes, sin contrato. Avisás por WhatsApp y no pagás el mes siguiente."],
-  ["¿Cómo sé que mi inscripción quedó?", "Después de subir el comprobante te escribimos por WhatsApp para confirmar tu lugar y tu horario."],
+  ["¿Cómo sé que mi inscripción quedó?", "Después de subir el comprobante te escribimos por WhatsApp para confirmar tu lugar y tu horario, y te enviamos tu recibo de pago."],
 ];
 
 /* ---------- piezas ---------- */
@@ -670,8 +671,16 @@ const WhatsIcon = ({ className }: Ic) => (
   </svg>
 );
 
+const Recibo = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" />
+    <path d="M9 8h6M9 12h6M9 16h3" />
+  </svg>
+);
+
 const CONFIANZA = [
   { ic: Escudo, t: "Pago directo y seguro", d: `Transferís a la cuenta de ${TITULAR}. Nunca pedimos tarjeta, claves ni códigos.` },
   { ic: Reloj, t: "Sin contrato", d: "Pagás mes a mes. Si no querés seguir, avisás por WhatsApp y no pagás el mes siguiente." },
+  { ic: Recibo, t: "Recibo de cada pago", d: "Después de cada pago te enviamos tu recibo por WhatsApp, con tu nombre, tu turma y el monto." },
   { ic: WhatsIcon, t: "Personas reales", d: "Cualquier duda, antes o después de inscribirte, te responde nuestro equipo por WhatsApp." },
 ];
