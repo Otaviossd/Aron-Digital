@@ -73,6 +73,7 @@ export default function InscripcionAcademia() {
     }
     setPaso(n);
     window.scrollTo({ top: 0 });
+    if (n === 5 && turma) fbTrack("AddPaymentInfo", { content_name: turma.label, value: total, currency: "PYG" });
   }
 
   function elegirNivel(x: Nivel) {
@@ -123,7 +124,8 @@ export default function InscripcionAcademia() {
         }
         throw new Error(j.error || "No pudimos enviar tu inscripción. Probá de nuevo o escribinos por WhatsApp.");
       }
-      fbTrack("Lead", { content_name: turma.label, value: total, currency: "PYG" });
+      // Compra: la persona envió el comprobante. Mismo eventID que manda el servidor (Meta no la cuenta dos veces).
+      fbTrack("Purchase", { content_name: turma.label, content_category: "Academia presencial", value: j.total ?? total, currency: "PYG" }, { eventID: j.eventId });
       setHecho(true);
       window.scrollTo({ top: 0 });
     } catch (e) {

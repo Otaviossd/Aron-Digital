@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { matriculaDe, turmaPorKey } from "@/lib/turmas";
 import { normalizarTelefono } from "@/lib/telefono";
+import { enviarEventoCapi } from "@/lib/metaCapi";
 
 const MAX = 6 * 1024 * 1024;
 const TIPOS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf" };
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No pudimos subir el comprobante. Probá de nuevo." }, { status: 500 });
   }
   const matricula = matriculaDe();
-  const { error } = await admin.from("inscripciones_academia").insert({
+  const { data: nueva, error } = await admin.from("inscripciones_academia").insert({
     nombre,
     email,
     phone: normalizarTelefono(phoneRaw) || phoneRaw,
@@ -52,10 +53,32 @@ export async function POST(req: Request) {
     matricula_gs: matricula,
     total_gs: turma.mensualidad + matricula,
     comprobante_path: path,
-  });
+  }).select("id").single();
   if (error) {
     console.error("inscripcion academia insert", error);
     return NextResponse.json({ error: "No pudimos registrar tu inscripción. Probá de nuevo." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true });
+  // Compra para Meta (Conversions API), con el mismo id que dispara el pixel del navegador.
+  const eventId = `academia:${nueva.id}`;
+  const cookies = Object.fromEntries((req.headers.get("cookie") ?? "").split(/;\s*/).map((c) => c.split("=")).filter((x) => x.length >= 2).map(([k, ...v]) => [k, v.join("=")]));
+  try {
+    await enviarEventoCapi({
+      evento: "Purchase",
+      eventId,
+      url: req.headers.get("referer") || "https://www.lanuevaolaacademy.com/academia",
+      valor: turma.mensualidad + matricula,
+      moneda: "PYG",
+      email,
+      telefono: normalizarTelefono(phoneRaw) || phoneRaw,
+      nombre,
+      ip: (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null,
+      userAgent: req.headers.get("user-agent"),
+      fbp: cookies._fbp ?? null,
+      fbc: cookies._fbc ?? null,
+      contenido: turma.label,
+    });
+  } catch (e) {
+    console.error("capi academia", e);
+  }
+  return NextResponse.json({ ok: true, id: nueva.id, eventId, total: turma.mensualidad + matricula });
 }

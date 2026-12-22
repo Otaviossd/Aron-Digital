@@ -85,6 +85,13 @@ async function Contenido() {
   };
   const conLugares = TURMAS.filter((t) => (porTurma.get(t.key)?.length ?? 0) > 0);
 
+  // Mensaje de WhatsApp con el link del recibo: WhatsApp muestra la imagen del recibo como vista previa.
+  const reciboWa = (p: Ins) =>
+    waLink(
+      p.phone,
+      `Hola ${p.nombre.trim().split(/\s+/)[0]}! Confirmamos tu pago y tu lugar en La Nueva Ola Academy ✅\n\nTurma: ${p.turma_label}\nTotal pagado: ${fmtGs(p.total_gs)}\n\nAcá está tu recibo:\nhttps://www.lanuevaolaacademy.com/recibo/${p.id}\n\n¡Te esperamos en la academia!`,
+    );
+
   const fila = (p: Ins) => (
     <Tarjeta key={p.id} className="mb-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -98,6 +105,13 @@ async function Contenido() {
             {etiqueta(p)} · {fmtGs(p.total_gs)}
             {p.matricula_gs === 0 ? " (sin matrícula)" : ` (incluye matrícula ${fmtGs(p.matricula_gs)})`} · <span className="text-panel-faint">{fmtFechaHora(p.created_at)}</span>
           </p>
+          {p.status === "pending" && urls.get(p.id) && !/\.pdf$/i.test(p.comprobante_path) && (
+            <a href={urls.get(p.id)} target="_blank" rel="noreferrer" className="mt-3 block w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urls.get(p.id)} alt="Comprobante" className="max-h-72 w-auto max-w-full rounded-lg border border-panel-line object-contain" />
+              <span className="mt-1 block text-[12px] text-panel-muted">Revisá monto ({fmtGs(p.total_gs)}) y titular antes de aprobar. Tocá para ampliar.</span>
+            </a>
+          )}
           <div className="mt-2 flex gap-4 text-[13px] font-medium">
             {urls.get(p.id) && (
               <a href={urls.get(p.id)} target="_blank" rel="noreferrer" className="text-panel-accent underline">
@@ -111,10 +125,10 @@ async function Contenido() {
             )}
           </div>
         </div>
-        {p.status === "pending" ? (
-          <AccionesInscripcion id={p.id} />
+        {p.status === "rejected" ? (
+          <Estado tono="rojo">Rechazada</Estado>
         ) : (
-          <Estado tono={p.status === "approved" ? "ok" : "rojo"}>{p.status === "approved" ? "Aprobada" : "Rechazada"}</Estado>
+          <AccionesInscripcion id={p.id} aprobada={p.status === "approved"} reciboWa={reciboWa(p)} reciboUrl={`/recibo/${p.id}`} />
         )}
       </div>
     </Tarjeta>
