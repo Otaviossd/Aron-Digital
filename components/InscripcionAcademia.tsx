@@ -15,7 +15,7 @@ const wa = (texto: string) => `https://wa.me/${ACADEMIA_WHATSAPP}?text=${encodeU
 const MSG_DUDA = "Hola! Tengo una duda sobre la inscripción a la academia presencial de La Nueva Ola.";
 
 const btnPrimario =
-  "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#7DB0F7] to-[#1A4BB8] px-6 py-4 text-base font-medium text-white shadow-[0_10px_24px_-10px_rgba(26,75,184,0.8)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-[#C9D3E3] disabled:to-[#C9D3E3] disabled:shadow-none";
+  "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#3D7BF0] to-[#1A45B5] px-6 py-4 text-base font-medium text-white shadow-[0_10px_24px_-10px_rgba(26,75,184,0.8)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-[#C9D3E3] disabled:to-[#C9D3E3] disabled:shadow-none";
 const btnSecundario =
   "inline-flex items-center justify-center rounded-xl border border-[#D6E0F0] bg-white px-5 py-4 text-base font-medium text-[#0D2B6B] transition hover:border-[#2F6BFF] active:scale-[0.99]";
 const campo =
@@ -356,8 +356,8 @@ export default function InscripcionAcademia() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(#E4ECFA_1px,transparent_1px),linear-gradient(90deg,#E4ECFA_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_75%)]" />
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-12 pt-8 md:grid-cols-[1fr_1fr] md:items-center md:gap-6 md:pb-0 md:pt-14">
-          <div className="text-center md:pb-16 md:text-left">
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-0 pt-8 md:grid-cols-[1fr_1fr] md:items-end md:gap-6 md:pt-14">
+          <div className="text-center md:self-center md:pb-10 md:text-left">
             <Logo />
             <h1 className="mx-auto mt-8 max-w-md text-[clamp(1.75rem,7.4vw,2.9rem)] font-normal leading-[1.15] tracking-[-0.025em] text-[#0D2B6B] md:mx-0">
               Aprendé barbería en persona, con Aaron Dalla Rosa
@@ -378,16 +378,17 @@ export default function InscripcionAcademia() {
             </div>
           </div>
 
-          {/* Composición: bloques azules + foto de la academia + Aaron recortado */}
-          <div className="relative mx-auto h-[420px] w-full max-w-[400px] md:h-[560px] md:max-w-none">
-            <div className="absolute bottom-0 left-[14%] top-0 w-[48%] overflow-hidden rounded-sm bg-gradient-to-b from-[#3E7BE6] to-[#123C9C]">
+          {/* Composición: bloques azules + Aaron recortado, apoyados sobre una misma base (sin degradé sobre la foto) */}
+          <div className="relative mx-auto h-[400px] w-full max-w-[380px] md:h-[540px] md:max-w-none">
+            <div className="absolute bottom-0 left-[12%] top-0 w-[50%] overflow-hidden rounded-t-2xl bg-[#1F55CF]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/academia/fachada.jpg" alt="" className="h-full w-full object-cover opacity-45 mix-blend-luminosity" />
+              <img src="/academia/fachada.jpg" alt="" className="h-full w-full object-cover opacity-25 mix-blend-luminosity" />
+              <div className="absolute inset-0 bg-gradient-to-b from-[#3D7BF0]/40 to-[#143FA8]/60" />
             </div>
-            <div className="absolute bottom-[10%] right-[6%] top-[16%] w-[34%] rounded-sm bg-gradient-to-b from-[#5D93EE]/80 to-[#1A4BB8]/80" />
+            <div className="absolute bottom-0 right-[6%] top-[18%] w-[36%] rounded-t-2xl bg-[#BFD3FA]" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/aaron/retrato-recorte.webp" alt="Aaron Dalla Rosa" className="absolute bottom-0 left-1/2 h-[96%] w-auto -translate-x-1/2 object-contain drop-shadow-[0_20px_30px_rgba(13,43,107,0.25)]" />
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+            <img src="/aaron/retrato-recorte.webp" alt="Aaron Dalla Rosa" className="absolute bottom-0 left-1/2 h-[95%] w-auto -translate-x-1/2 object-contain object-bottom" />
+            <div className="absolute inset-x-0 -bottom-px h-px bg-[#1F55CF]" />
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-6">
