@@ -4,14 +4,14 @@ import InscripcionAcademia from "@/components/InscripcionAcademia";
 import { BRAND } from "@/lib/config";
 
 export const metadata: Metadata = {
-  title: `Inscripción · Academia presencial | ${BRAND}`,
-  description: "Elegí tu turma en la LNO Academy: iniciante, avanzado o The Barber Legacy. Inscribite y pagá por alias.",
+  title: `Academia presencial de barbería · Inscripción | ${BRAND}`,
+  description: "Clases presenciales de barbería con Aaron Dalla Rosa en Ciudad del Este. Elegí tu nivel y horario e inscribite en 3 minutos.",
   robots: { index: false },
 };
 
 export default function AcademiaPage() {
   return (
-    <main className="tema-azul font-sans min-h-[100svh] overflow-x-clip bg-[#050B1F] px-5 pb-10 pt-6 text-white sm:px-6">
+    <main className="min-h-[100svh] bg-white">
       <Rastreo path="/academia" />
       <InscripcionAcademia />
     </main>

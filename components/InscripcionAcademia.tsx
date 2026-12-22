@@ -1,17 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ACADEMIA_INSCRIPCION_PAGO, ACADEMIA_WHATSAPP } from "@/lib/config";
-import { ui } from "@/lib/ui";
+import { ACADEMIA_INSCRIPCION_PAGO, ACADEMIA_WHATSAPP, EVENTO } from "@/lib/config";
 import { fbTrack } from "@/lib/metaPixel";
-import { DIAS, HORAS, MATRICULA_GS, NIVELES, TURMAS, fmtGs, matriculaDe, primeraClase, INICIO_CLASES, type Nivel, type Turma } from "@/lib/turmas";
+import { MATRICULA_GS, NIVELES, TURMAS, fmtGs, matriculaDe, primeraClase, INICIO_CLASES, type Nivel, type Turma } from "@/lib/turmas";
+
+// Página de venta + inscripción de la academia presencial (fondo claro).
+// Arriba: una página de venta corta. Al tocar "Inscribirme", se abre la inscripción guiada: una pantalla por paso.
 
 const ORDEN: Nivel[] = ["iniciante", "avanzado", "educador"];
-
-// Inscripción a la academia presencial: el alumno elige nivel y turma, ve el curso, paga por alias y adjunta el comprobante.
+const PASOS = ["Nivel", "Horario", "Resumen", "Datos", "Pago", "Comprobante"];
+const TITULAR = ACADEMIA_INSCRIPCION_PAGO.titular || "Aaron Dalla Rosa";
 const wa = (texto: string) => `https://wa.me/${ACADEMIA_WHATSAPP}?text=${encodeURIComponent(texto)}`;
+const MSG_DUDA = "Hola! Tengo una duda sobre la inscripción a la academia presencial de La Nueva Ola.";
+
+const btnPrimario =
+  "inline-flex items-center justify-center rounded-2xl bg-[#111418] px-6 py-4 text-base font-semibold text-white transition hover:bg-black active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#C9CDD3]";
+const btnSecundario =
+  "inline-flex items-center justify-center rounded-2xl border border-[#D9DDE2] bg-white px-5 py-4 text-base font-semibold text-[#111418] transition hover:border-[#111418] active:scale-[0.99]";
+const campo =
+  "w-full rounded-xl border border-[#D9DDE2] bg-white px-4 py-3.5 text-base text-[#111418] outline-none transition placeholder:text-[#9AA1AB] focus:border-[#111418] focus:ring-4 focus:ring-[#111418]/5";
 
 export default function InscripcionAcademia() {
+  const [abierto, setAbierto] = useState(false);
+  const [paso, setPaso] = useState(1);
   const [nivel, setNivel] = useState<Nivel | null>(null);
   const [turma, setTurma] = useState<Turma | null>(null);
   const [agotadas, setAgotadas] = useState<string[]>([]);
@@ -23,11 +35,10 @@ export default function InscripcionAcademia() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [hecho, setHecho] = useState(false);
-  const [paso, setPaso] = useState(0);
   const [matriculaHoy, setMatriculaHoy] = useState<number | null>(null);
 
   useEffect(() => {
-    // La fecha se lee en el navegador (no durante el prerender): la matrícula es gratis solo hasta el 11/01.
+    // La fecha se lee en el navegador (no durante el prerender).
     setMatriculaHoy(matriculaDe());
     fetch("/api/academia-cupos", { cache: "no-store" })
       .then((r) => r.json())
@@ -38,25 +49,42 @@ export default function InscripcionAcademia() {
   const matricula = matriculaHoy ?? MATRICULA_GS;
   const turmasNivel = nivel ? TURMAS.filter((t) => t.nivel === nivel) : [];
   const datosOk = nombre.trim().length >= 3 && /^\S+@\S+\.\S+$/.test(email.trim()) && phone.replace(/\D/g, "").length >= 8;
+  const total = turma ? turma.mensualidad + matricula : 0;
+  const clase = turma ? primeraClase(turma) : null;
+
+  function abrir(n?: Nivel) {
+    if (n) {
+      setNivel(n);
+      setTurma(null);
+    }
+    setPaso(n ? 2 : 1);
+    setAbierto(true);
+    setError("");
+    window.scrollTo({ top: 0 });
+    fbTrack("InitiateCheckout", { content_name: "Academia presencial" });
+  }
 
   function ir(n: number) {
     setError("");
+    if (n < 1) {
+      setAbierto(false);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     setPaso(n);
     window.scrollTo({ top: 0 });
   }
 
   function elegirNivel(x: Nivel) {
+    if (nivel !== x) setTurma(null);
     setNivel(x);
-    setTurma(null);
-    setError("");
-    setPaso(2);
+    ir(2);
   }
 
   function elegirTurma(t: Turma) {
     setTurma(t);
-    setError("");
     fbTrack("ViewContent", { content_name: t.label, value: t.mensualidad, currency: "PYG" });
-    setPaso(3);
+    ir(3);
   }
 
   async function copiar() {
@@ -72,10 +100,10 @@ export default function InscripcionAcademia() {
   async function enviar() {
     if (!turma) return;
     setError("");
-    if (nombre.trim().length < 3) return setError("Escribí tu nombre y apellido.");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Revisá tu email.");
-    if (phone.replace(/\D/g, "").length < 8) return setError("Revisá tu WhatsApp (con código de país, ej. +595…).");
-    if (!archivo) return setError("Adjuntá el comprobante de la transferencia.");
+    if (nombre.trim().length < 3) return setError("Escribí tu nombre y apellido (paso 4).");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Revisá tu email (paso 4).");
+    if (phone.replace(/\D/g, "").length < 8) return setError("Revisá tu WhatsApp (paso 4).");
+    if (!archivo) return setError("Subí la captura del comprobante.");
     setEnviando(true);
     try {
       const fd = new FormData();
@@ -90,11 +118,12 @@ export default function InscripcionAcademia() {
         if (j.error === "agotado") {
           setAgotadas((a) => [...a, turma.key]);
           setTurma(null);
-          throw new Error("Esa turma se completó. Elegí otra.");
+          setPaso(2);
+          throw new Error("Ese horario se completó recién. Elegí otro, por favor.");
         }
-        throw new Error(j.error || "No pudimos enviar tu inscripción.");
+        throw new Error(j.error || "No pudimos enviar tu inscripción. Probá de nuevo o escribinos por WhatsApp.");
       }
-      fbTrack("Lead", { content_name: turma.label, value: turma.mensualidad + matricula, currency: "PYG" });
+      fbTrack("Lead", { content_name: turma.label, value: total, currency: "PYG" });
       setHecho(true);
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -103,290 +132,546 @@ export default function InscripcionAcademia() {
     setEnviando(false);
   }
 
-  if (hecho && turma) {
+  // ---------- Listo ----------
+  if (hecho && turma && clase) {
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-accent/40 bg-accent/[0.07] p-6 text-center sm:p-8">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl font-bold text-[#050B1F]">✓</div>
-        <p className="mt-4 text-2xl font-bold tracking-tight">¡Listo! Ya estás inscripto</p>
-        <p className="mt-3 text-base leading-relaxed text-white/75">
-          Recibimos tu comprobante. Tu turma es <strong className="text-white">{turma.label}</strong>.
-        </p>
-        <p className="mt-3 text-base leading-relaxed text-white/75">Vamos a revisar tu pago y te escribimos por WhatsApp para confirmar tu lugar.</p>
-        <p className="mt-3 text-base leading-relaxed text-white/75">Tu primera clase: <strong className="text-white">{primeraClase(turma).texto}, {turma.hora} hs</strong>.</p>
-        <p className="mt-5 text-sm text-white/50">Ya podés cerrar esta página.</p>
-      </div>
+      <Marco>
+        <div className="mx-auto max-w-md px-5 pb-16 pt-14 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E8F6EE]">
+            <Check className="h-8 w-8 text-[#12A150]" />
+          </div>
+          <h1 className="mt-6 text-3xl font-bold tracking-tight">Recibimos tu inscripción</h1>
+          <p className="mt-3 text-base leading-relaxed text-[#5B636E]">
+            Gracias, {nombre.trim().split(/\s+/)[0]}. Vamos a revisar tu comprobante y te escribimos por WhatsApp para confirmar tu lugar.
+          </p>
+          <div className="mt-8 rounded-2xl border border-[#E6E8EC] bg-[#F7F8FA] p-5 text-left">
+            <Fila k="Turma" v={turma.label} />
+            <Fila k="Primera clase" v={`${clase.texto}, ${turma.hora} hs`} />
+            <Fila k="Lugar" v="LNO Academy, Ciudad del Este" ultimo />
+          </div>
+          <a href={wa(`Hola! Acabo de inscribirme en ${turma.label}. Mi nombre es ${nombre.trim()}.`)} target="_blank" rel="noreferrer" className={`${btnSecundario} mt-6 w-full`}>
+            Escribir por WhatsApp
+          </a>
+          <p className="mt-4 text-sm text-[#8A929C]">Ya podés cerrar esta página.</p>
+        </div>
+      </Marco>
     );
   }
 
-  const total = turma ? turma.mensualidad + matricula : 0;
-  const clase = turma ? primeraClase(turma) : null;
-  const msgDudas = wa("Hola! Tengo una duda sobre la inscripción a la academia presencial de La Nueva Ola.");
-
-  const puedeSeguir = paso === 1 ? !!nivel : paso === 2 ? !!turma : paso === 4 ? datosOk : true;
-
-  return (
-    <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-md flex-col font-sans">
-      {/* Barra superior: progreso y ayuda por WhatsApp */}
-      <div className="mb-5">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold text-white/80">La Nueva Ola Academy</p>
-          <a href={msgDudas} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-semibold text-accent">
-            <span aria-hidden>💬</span> ¿Dudas? WhatsApp
-          </a>
-        </div>
-        {paso > 0 && (
-          <div className="mt-4">
-            <p className="text-sm font-medium text-white/60">Paso {paso} de 6</p>
-            <div className="mt-2 flex gap-1.5" aria-hidden>
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= paso ? "bg-accent" : "bg-white/15"}`} />
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="flex-1">
-        {/* INICIO: video y confianza */}
-        {paso === 0 && (
-          <div>
-            <h1 className="text-[clamp(1.75rem,7vw,2.25rem)] font-bold leading-[1.08] tracking-tight">Academia de barbería presencial en Ciudad del Este</h1>
-            <p className="mt-3 text-base leading-relaxed text-white/70">
-              Mirá lo que dicen alumnos de Aaron Dalla Rosa. Las clases empiezan la semana del <strong className="text-white">{INICIO_CLASES.dia} de {INICIO_CLASES.mes}</strong>.
-            </p>
-
-            <video
-              className="mx-auto mt-5 aspect-[9/16] max-h-[56svh] w-auto rounded-2xl border border-white/10 bg-black object-cover"
-              controls
-              playsInline
-              preload="metadata"
-              poster="/academia/testimonios.jpg"
-              src="/academia/testimonios.mp4"
-            />
-
-            <ul className="mt-5 grid gap-2.5">
-              {CONFIANZA.map((c) => (
-                <li key={c.t} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-[#050B1F]">✓</span>
-                  <span className="text-[15px] leading-snug">
-                    <strong className="block">{c.t}</strong>
-                    <span className="text-white/65">{c.d}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <button type="button" onClick={() => ir(1)} className={`${ui.boton} mt-6 w-full py-4 text-lg font-bold`}>
-              Quiero inscribirme
+  // ---------- Inscripción guiada ----------
+  if (abierto) {
+    const puedeSeguir = paso === 1 ? !!nivel : paso === 2 ? !!turma : paso === 4 ? datosOk : true;
+    return (
+      <Marco>
+        <header className="sticky top-0 z-20 border-b border-[#EEF0F2] bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-5 py-3.5">
+            <button type="button" onClick={() => ir(paso - 1)} className="-ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[15px] font-medium text-[#5B636E] hover:text-[#111418]">
+              <Flecha /> Atrás
             </button>
-            <p className="mt-3 text-center text-sm text-white/50">Son 6 pasos y te lleva 3 minutos.</p>
+            <p className="text-[15px] font-semibold">Inscripción</p>
+            <a href={wa(MSG_DUDA)} target="_blank" rel="noreferrer" className="rounded-lg px-2 py-1.5 text-[15px] font-medium text-[#12A150]">
+              Ayuda
+            </a>
           </div>
-        )}
-
-        {paso === 1 && (
-          <Titulo t="¿Cuál es tu nivel?" a="Tocá la opción que más se parece a vos.">
-            <div className="grid gap-3">
-              {ORDEN.map((x) => {
-                const activo = nivel === x;
-                return (
-                  <button
-                    key={x}
-                    type="button"
-                    onClick={() => elegirNivel(x)}
-                    aria-pressed={activo}
-                    className={`rounded-2xl border-2 p-4 text-left transition active:scale-[0.99] ${activo ? "border-accent bg-accent/10" : "border-white/10 bg-white/[0.03] hover:border-white/25"}`}
-                  >
-                    <span className="text-lg font-bold leading-tight">{NIVELES[x].nombre}</span>
-                    <span className="mt-1 block text-[15px] leading-snug text-white/70">{FRASE[x]}</span>
-                    <span className="mt-3 block text-base font-bold text-accent">
-                      {fmtGs(NIVELES[x].mensualidad)} <span className="font-normal text-white/50">por mes</span>
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="mx-auto max-w-md px-5 pb-3.5">
+            <div className="flex gap-1" aria-hidden>
+              {PASOS.map((_, i) => (
+                <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < paso ? "bg-[#111418]" : "bg-[#E6E8EC]"}`} />
+              ))}
             </div>
-          </Titulo>
-        )}
+            <p className="mt-2 text-[13px] text-[#8A929C]">
+              Paso {paso} de {PASOS.length} · {PASOS[paso - 1]}
+            </p>
+          </div>
+        </header>
 
-        {paso === 2 && (
-          <Titulo t="Elegí tu día y horario" a={`Las clases empiezan la semana del ${INICIO_CLASES.dia} de ${INICIO_CLASES.mes}. Abajo ves qué día arranca cada turno.`}>
-            <div className="grid gap-2.5">
-              {turmasNivel.map((t) => {
-                const lleno = agotadas.includes(t.key);
-                const activo = turma?.key === t.key;
-                const pc = primeraClase(t);
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    disabled={lleno}
-                    onClick={() => elegirTurma(t)}
-                    aria-pressed={activo}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3.5 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 ${activo ? "border-accent bg-accent/10" : "border-white/10 bg-white/[0.03] hover:border-white/25"}`}
-                  >
-                    <span>
-                      <span className="block text-lg font-bold leading-tight">
-                        {t.dia} <span className="font-normal text-white/60">· {t.hora} hs</span>
+        <div className="mx-auto max-w-md px-5 pb-36 pt-7">
+          {paso === 1 && (
+            <Paso t="¿Cuál es tu nivel?" a="Elegí la opción que más se parece a vos. Si dudás, escribinos y te ayudamos a elegir.">
+              <div className="grid gap-3">
+                {ORDEN.map((x) => (
+                  <Opcion key={x} activo={nivel === x} onClick={() => elegirNivel(x)}>
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-[17px] font-semibold">{NIVELES[x].nombre}</span>
+                      <span className="shrink-0 text-[15px] font-semibold">{fmtGs(NIVELES[x].mensualidad)}<span className="font-normal text-[#8A929C]">/mes</span></span>
+                    </span>
+                    <span className="mt-1 block text-[15px] leading-snug text-[#5B636E]">{FRASE[x]}</span>
+                  </Opcion>
+                ))}
+              </div>
+            </Paso>
+          )}
+
+          {paso === 2 && nivel && (
+            <Paso t="Elegí tu día y horario" a={`Las clases empiezan la semana del ${INICIO_CLASES.dia} de ${INICIO_CLASES.mes}. Vas una vez por semana, siempre el mismo día y hora.`}>
+              <p className="mb-3 text-sm font-medium text-[#5B636E]">{NIVELES[nivel].nombre}</p>
+              <div className="grid gap-2.5">
+                {turmasNivel.map((t) => {
+                  const lleno = agotadas.includes(t.key);
+                  const pc = primeraClase(t);
+                  return (
+                    <Opcion key={t.key} activo={turma?.key === t.key} disabled={lleno} onClick={() => elegirTurma(t)}>
+                      <span className="flex items-center justify-between gap-3">
+                        <span>
+                          <span className="block text-[17px] font-semibold">
+                            {t.dia}, {t.hora} hs
+                          </span>
+                          <span className="mt-0.5 block text-sm text-[#5B636E]">{lleno ? "Este horario está completo" : `Primera clase: ${pc.dia.toLowerCase()} ${pc.n} de ${INICIO_CLASES.mes}`}</span>
+                        </span>
+                        {lleno && <span className="shrink-0 rounded-full bg-[#F1F2F4] px-2.5 py-1 text-xs font-semibold text-[#8A929C]">Completo</span>}
                       </span>
-                      <span className="mt-0.5 block text-sm text-white/55">Empieza el {pc.dia.toLowerCase()} {pc.n} de {INICIO_CLASES.mes}</span>
-                    </span>
-                    {lleno && <span className="shrink-0 rounded-full bg-red-400/15 px-3 py-1 text-sm font-semibold text-red-300">Completa</span>}
+                    </Opcion>
+                  );
+                })}
+              </div>
+            </Paso>
+          )}
+
+          {paso === 3 && turma && clase && (
+            <Paso t="Revisá tu inscripción" a="Fijate que esté todo bien. En el próximo paso completás tus datos.">
+              <div className="rounded-2xl border border-[#E6E8EC] p-5">
+                <Fila k="Nivel" v={NIVELES[turma.nivel].nombre} />
+                <Fila k="Horario" v={`${turma.dia}, ${turma.hora} hs`} />
+                <Fila k="Primera clase" v={clase.texto} />
+                <Fila k="Lugar" v="LNO Academy, Ciudad del Este" ultimo />
+              </div>
+
+              <div className="mt-3 rounded-2xl bg-[#F7F8FA] p-5">
+                <div className="flex items-baseline justify-between gap-4 py-1.5">
+                  <span className="text-[15px] text-[#5B636E]">Matrícula</span>
+                  <span className="text-[15px]">
+                    {matricula === 0 ? (
+                      <>
+                        <span className="mr-2 text-[#9AA1AB] line-through">{fmtGs(MATRICULA_GS)}</span>
+                        <span className="font-semibold text-[#12A150]">Gratis</span>
+                      </>
+                    ) : (
+                      fmtGs(MATRICULA_GS)
+                    )}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-1.5">
+                  <span className="text-[15px] text-[#5B636E]">Primera mensualidad</span>
+                  <span className="text-[15px]">{fmtGs(turma.mensualidad)}</span>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-[#E6E8EC] pt-3">
+                  <span className="text-base font-semibold">Total a pagar hoy</span>
+                  <span className="text-2xl font-bold tracking-tight">{fmtGs(total)}</span>
+                </div>
+              </div>
+
+              <ul className="mt-5 grid gap-2.5 text-[15px] text-[#3A414A]">
+                <Punto>Los meses siguientes pagás {fmtGs(turma.mensualidad)} por mes.</Punto>
+                <Punto>Si no querés seguir, avisás por WhatsApp y no pagás el mes siguiente.</Punto>
+                {matricula === 0 && <Punto>La matrícula gratis es por tiempo limitado.</Punto>}
+              </ul>
+            </Paso>
+          )}
+
+          {paso === 4 && (
+            <Paso t="Tus datos" a="Los usamos solo para confirmar tu lugar y avisarte de las clases.">
+              <div className="grid gap-4">
+                <Campo etiqueta="Nombre y apellido">
+                  <input className={campo} placeholder="Juan Pérez" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" />
+                </Campo>
+                <Campo etiqueta="WhatsApp" ayuda="Con código de país. Por acá te confirmamos.">
+                  <input className={campo} placeholder="+595 981 123 456" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+                </Campo>
+                <Campo etiqueta="Email">
+                  <input className={campo} placeholder="juan@gmail.com" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+                </Campo>
+              </div>
+            </Paso>
+          )}
+
+          {paso === 5 && turma && (
+            <Paso t="Hacé la transferencia" a="Abrí la app de tu banco o billetera y transferí el monto exacto a este alias.">
+              <div className="rounded-2xl border border-[#E6E8EC] p-5">
+                <p className="text-sm text-[#5B636E]">Monto</p>
+                <p className="mt-0.5 text-3xl font-bold tracking-tight">{fmtGs(total)}</p>
+                <div className="my-5 h-px bg-[#EEF0F2]" />
+                <p className="text-sm text-[#5B636E]">Alias</p>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <p className="break-all text-2xl font-bold tracking-tight">{ACADEMIA_INSCRIPCION_PAGO.alias}</p>
+                  <button type="button" onClick={copiar} className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${copiado ? "bg-[#E8F6EE] text-[#12A150]" : "bg-[#F1F2F4] text-[#111418] hover:bg-[#E6E8EC]"}`}>
+                    {copiado ? "Copiado" : "Copiar"}
                   </button>
-                );
-              })}
-            </div>
-          </Titulo>
-        )}
-
-        {paso === 3 && turma && clase && (
-          <Titulo t="Revisá tu inscripción" a="Mirá que todo esté bien antes de seguir.">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-5">
-              <p className="text-sm font-medium text-accent">Tu turma</p>
-              <p className="mt-1 text-xl font-bold leading-tight tracking-tight">{turma.label}</p>
-              <p className="mt-3 rounded-xl bg-accent/10 px-3 py-2.5 text-[15px] leading-snug text-white/85">
-                📅 Tu primera clase: <strong>{clase.texto}, {turma.hora} hs</strong>
-              </p>
-              <p className="mt-3 text-sm text-white/60">📍 LNO Academy, Ciudad del Este (clases presenciales)</p>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-white/12 bg-black/25 p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-base font-semibold">Matrícula</p>
-                  <p className="mt-0.5 text-sm leading-snug text-white/55">Se paga una sola vez</p>
                 </div>
-                <div className="shrink-0 text-right">
-                  <p className={`text-base font-semibold ${matricula === 0 ? "text-white/40 line-through" : ""}`}>{fmtGs(MATRICULA_GS)}</p>
-                  {matricula === 0 && <p className="mt-0.5 text-sm font-bold text-accent">GRATIS por tiempo limitado</p>}
-                </div>
+                <p className="mt-2 text-sm text-[#5B636E]">Titular: {TITULAR}</p>
               </div>
-              <div className="mt-3 flex items-start justify-between gap-4 border-t border-white/10 pt-3">
-                <div>
-                  <p className="text-base font-semibold">Primera mensualidad</p>
-                  <p className="mt-0.5 text-sm leading-snug text-white/55">Se paga ahora</p>
-                </div>
-                <p className="shrink-0 text-base font-semibold">{fmtGs(turma.mensualidad)}</p>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-4 border-t border-white/10 pt-3">
-                <p className="text-base font-bold">Total a transferir</p>
-                <p className="text-2xl font-bold tracking-tight">{fmtGs(total)}</p>
-              </div>
-            </div>
-            <p className="mt-3 text-sm leading-snug text-white/55">Podés cancelar cuando quieras: si no querés seguir, avisanos por WhatsApp y no pagás el mes siguiente.</p>
-          </Titulo>
-        )}
 
-        {paso === 4 && (
-          <Titulo t="Escribí tus datos" a="Los usamos solo para confirmar tu lugar por WhatsApp.">
-            <div className="grid gap-3">
-              <Campo etiqueta="Tu nombre y apellido">
-                <input className={ui.campo} placeholder="Ej: Juan Pérez" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" />
-              </Campo>
-              <Campo etiqueta="Tu email">
-                <input className={ui.campo} placeholder="Ej: juan@gmail.com" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-              </Campo>
-              <Campo etiqueta="Tu WhatsApp, con código de país">
-                <input className={ui.campo} placeholder="Ej: +595 981 123 456" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
-              </Campo>
-            </div>
-          </Titulo>
-        )}
+              <div className="mt-4 flex gap-3 rounded-2xl bg-[#F7F8FA] p-4">
+                <Escudo className="mt-0.5 h-5 w-5 shrink-0 text-[#12A150]" />
+                <p className="text-sm leading-relaxed text-[#3A414A]">
+                  El pago va directo a la cuenta de {TITULAR}, profesor de la academia. Nunca te vamos a pedir tarjeta, claves ni códigos.
+                </p>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-[#5B636E]">Cuando termines, guardá la captura del comprobante. La subís en el próximo paso.</p>
+            </Paso>
+          )}
 
-        {paso === 5 && (
-          <Titulo t="Hacé la transferencia" a="Abrí la app de tu banco y transferí el monto exacto a este alias.">
-            <div className="rounded-2xl border border-white/12 bg-black/25 p-5">
-              <p className="text-sm text-white/60">Monto a transferir</p>
-              <p className="text-3xl font-bold tracking-tight">{fmtGs(total)}</p>
-              <p className="mt-5 text-sm text-white/60">Alias</p>
-              <p className="break-all text-2xl font-bold tracking-tight">{ACADEMIA_INSCRIPCION_PAGO.alias}</p>
-              {ACADEMIA_INSCRIPCION_PAGO.titular && <p className="mt-1 text-sm text-white/55">A nombre de {ACADEMIA_INSCRIPCION_PAGO.titular}</p>}
-              <button
-                type="button"
-                onClick={copiar}
-                className={`mt-4 w-full rounded-xl py-3.5 text-base font-bold transition active:scale-[0.99] ${copiado ? "bg-accent text-[#050B1F]" : "border-2 border-white/25 hover:bg-white/5"}`}
+          {paso === 6 && (
+            <Paso t="Subí el comprobante" a="Es la captura que te da el banco al terminar la transferencia.">
+              <input id="ia-archivo" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="sr-only" />
+              <label
+                htmlFor="ia-archivo"
+                className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-10 text-center transition ${archivo ? "border-[#12A150] bg-[#F3FBF6]" : "border-[#D9DDE2] hover:border-[#111418]"}`}
               >
-                {copiado ? "✓ Alias copiado" : "Copiar alias"}
+                {archivo ? <Check className="h-7 w-7 text-[#12A150]" /> : <Subir className="h-7 w-7 text-[#5B636E]" />}
+                <span className="mt-3 text-base font-semibold">{archivo ? "Comprobante cargado" : "Tocá para elegir la captura"}</span>
+                <span className="mt-1 max-w-full break-all text-sm text-[#5B636E]">{archivo ? archivo.name : "Foto, captura o PDF"}</span>
+                {archivo && <span className="mt-2 text-sm font-medium text-[#12A150]">Tocá para cambiarlo</span>}
+              </label>
+              <p className="mt-4 text-sm leading-relaxed text-[#5B636E]">Subí solo el comprobante del pago. Lo revisamos y te confirmamos por WhatsApp.</p>
+            </Paso>
+          )}
+
+          {error && <p className="mt-5 rounded-xl bg-[#FDECEC] px-4 py-3 text-[15px] leading-snug text-[#B42318]">{error}</p>}
+        </div>
+
+        {/* Barra inferior fija */}
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#EEF0F2] bg-white/95 backdrop-blur">
+          <div className="mx-auto max-w-md px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            {paso === 6 ? (
+              <button type="button" onClick={enviar} disabled={!archivo || enviando} className={`${btnPrimario} w-full`}>
+                {enviando ? "Enviando…" : "Enviar inscripción"}
               </button>
-            </div>
-            <p className="mt-3 rounded-xl bg-white/[0.05] px-3 py-2.5 text-sm leading-snug text-white/70">
-              🔒 Pago seguro: transferís directo a la cuenta de {ACADEMIA_INSCRIPCION_PAGO.titular || "Aaron Dalla Rosa"}. No pedimos datos de tarjeta ni claves.
+            ) : paso === 1 || paso === 2 ? (
+              <p className="py-3 text-center text-[15px] text-[#8A929C]">{paso === 1 ? "Tocá un nivel para seguir" : "Tocá un horario para seguir"}</p>
+            ) : (
+              <button type="button" onClick={() => ir(paso + 1)} disabled={!puedeSeguir} className={`${btnPrimario} w-full`}>
+                {paso === 5 ? "Ya transferí" : "Continuar"}
+              </button>
+            )}
+          </div>
+        </div>
+      </Marco>
+    );
+  }
+
+  // ---------- Página de venta ----------
+  return (
+    <Marco>
+      <nav className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+        <span className="flex items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-lno.png" alt="" className="h-8 w-8 rounded-lg" />
+          <span className="text-[15px] font-semibold">La Nueva Ola Academy</span>
+        </span>
+        <a href={wa(MSG_DUDA)} target="_blank" rel="noreferrer" className="text-[15px] font-medium text-[#5B636E] hover:text-[#111418]">
+          Contacto
+        </a>
+      </nav>
+
+      {/* Hero */}
+      <section className="mx-auto grid max-w-5xl gap-8 px-5 pb-12 pt-4 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-12 md:pt-10">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#F1F2F4] px-3 py-1.5 text-[13px] font-medium text-[#3A414A]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#12A150]" /> Inscripciones abiertas · Clases desde el {INICIO_CLASES.dia} de {INICIO_CLASES.mes}
+          </p>
+          <h1 className="mt-5 text-[clamp(2.1rem,8.5vw,3.4rem)] font-bold leading-[1.04] tracking-[-0.03em]">
+            Aprendé barbería en persona, con Aaron Dalla Rosa.
+          </h1>
+          <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-[#5B636E]">
+            Clases presenciales en Ciudad del Este, en grupos chicos. Elegís tu nivel y tu horario, y en 3 minutos dejás tu lugar asegurado.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+            <button type="button" onClick={() => abrir()} className={`${btnPrimario} sm:px-8`}>
+              Inscribirme
+            </button>
+            <a href={wa(MSG_DUDA)} target="_blank" rel="noreferrer" className={btnSecundario}>
+              <WhatsIcon className="mr-2 h-5 w-5 text-[#12A150]" /> Hablar por WhatsApp
+            </a>
+          </div>
+          {matricula === 0 && (
+            <p className="mt-4 text-sm text-[#5B636E]">
+              Matrícula <span className="line-through">{fmtGs(MATRICULA_GS)}</span> <strong className="text-[#12A150]">gratis</strong> por tiempo limitado.
             </p>
-            <p className="mt-3 text-sm leading-snug text-white/55">Cuando termines, sacá captura del comprobante que te da el banco. La vas a subir en el próximo paso.</p>
-          </Titulo>
-        )}
-
-        {paso === 6 && (
-          <Titulo t="Subí tu comprobante" a="Tocá el botón, elegí la captura y después tocá “Inscribirme”.">
-            <div className="rounded-2xl border border-amber-300/30 bg-amber-300/[0.07] p-4 text-sm leading-relaxed text-amber-100">
-              <strong>Importante:</strong> subí solo el comprobante de pago de la primera mensualidad. Ninguna otra foto.
-            </div>
-            <input id="ia-archivo" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="sr-only" />
-            <label
-              htmlFor="ia-archivo"
-              className={`mt-3 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-6 text-center transition ${archivo ? "border-accent bg-accent/10" : "border-white/25 hover:border-white/40"}`}
-            >
-              <span className="text-base font-bold">{archivo ? "✓ Comprobante cargado" : "Tocá acá para subir el comprobante"}</span>
-              <span className="mt-1 max-w-full break-all text-sm text-white/60">{archivo ? archivo.name : "Foto o captura de pantalla"}</span>
-              {archivo && <span className="mt-2 text-sm font-medium text-accent">Tocá de nuevo para cambiarlo</span>}
-            </label>
-            {error && <p className="mt-4 rounded-xl bg-red-400/10 px-4 py-3 text-[15px] leading-snug text-red-200">{error}</p>}
-            <button type="button" onClick={enviar} disabled={enviando} className={`${ui.boton} mt-5 w-full py-4 text-lg font-bold disabled:opacity-60`}>
-              {enviando ? "Enviando…" : "Inscribirme"}
-            </button>
-            <p className="mt-3 text-center text-sm text-white/45">Después de enviar, te escribimos por WhatsApp para confirmar.</p>
-          </Titulo>
-        )}
-      </div>
-
-      {/* Navegación */}
-      {paso > 0 && (
-        <div className="mt-6 flex gap-3">
-          <button type="button" onClick={() => ir(paso - 1)} className="rounded-2xl border-2 border-white/20 px-5 py-3.5 text-base font-bold active:scale-[0.99]">
-            ← Atrás
-          </button>
-          {paso < 6 && (
-            <button
-              type="button"
-              disabled={!puedeSeguir}
-              onClick={() => ir(paso + 1)}
-              className={`${ui.boton} flex-1 py-3.5 text-base font-bold disabled:opacity-35`}
-            >
-              {paso === 1 ? "Elegí un nivel arriba" : paso === 2 ? "Elegí un horario arriba" : paso === 4 ? "Continuar" : "Siguiente"}
-            </button>
           )}
         </div>
-      )}
-    </div>
+        <div className="relative overflow-hidden rounded-3xl bg-[#EDEEF0]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/aaron/retrato.jpg" alt="Aaron Dalla Rosa, profesor de la academia" className="aspect-[4/5] w-full object-cover object-top" />
+          <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/90 px-4 py-3 backdrop-blur">
+            <p className="text-[15px] font-semibold">Aaron Dalla Rosa</p>
+            <p className="text-sm text-[#5B636E]">Barbero y educador · Fundador de La Nueva Ola</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Datos rápidos */}
+      <section className="border-y border-[#EEF0F2] bg-[#FAFAFB]">
+        <dl className="mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-6 px-5 py-8 md:grid-cols-4">
+          {[
+            ["Modalidad", "Presencial"],
+            ["Dónde", "Ciudad del Este"],
+            ["Inicio", `Semana del ${INICIO_CLASES.dia}/01`],
+            ["Desde", `${fmtGs(NIVELES.iniciante.mensualidad)}/mes`],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-[13px] text-[#8A929C]">{k}</dt>
+              <dd className="mt-1 text-[17px] font-semibold">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* Niveles */}
+      <section className="mx-auto max-w-5xl px-5 py-14">
+        <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Elegí tu nivel</h2>
+        <p className="mt-2 max-w-xl text-base leading-relaxed text-[#5B636E]">Tres niveles, según dónde estás hoy. Una clase por semana, siempre el mismo día y horario.</p>
+        <div className="mt-7 grid gap-3 md:grid-cols-3">
+          {ORDEN.map((x) => (
+            <button key={x} type="button" onClick={() => abrir(x)} className="group flex flex-col rounded-2xl border border-[#E6E8EC] p-5 text-left transition hover:border-[#111418]">
+              <span className="text-lg font-semibold">{NIVELES[x].nombre}</span>
+              <span className="mt-1 text-[15px] leading-snug text-[#5B636E]">{FRASE[x]}</span>
+              <ul className="mt-4 grid gap-2 text-[15px] text-[#3A414A]">
+                {NIVELES[x].aprenderas.slice(0, 3).map((a) => (
+                  <Punto key={a}>{a}</Punto>
+                ))}
+              </ul>
+              <span className="mt-auto flex items-center justify-between pt-5">
+                <span className="text-lg font-bold">
+                  {fmtGs(NIVELES[x].mensualidad)}
+                  <span className="text-sm font-normal text-[#8A929C]">/mes</span>
+                </span>
+                <span className="text-[15px] font-semibold text-[#111418] underline-offset-4 group-hover:underline">Elegir</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* La academia */}
+      <section className="mx-auto max-w-5xl px-5 pb-14">
+        <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/academia/fachada.jpg" alt="Salón de la LNO Academy en Ciudad del Este" className="aspect-[4/3] w-full rounded-3xl object-cover md:aspect-auto md:h-full" />
+          <div className="flex flex-col justify-between gap-6 rounded-3xl bg-[#F7F8FA] p-6">
+            <div>
+              <h2 className="text-2xl font-bold tracking-[-0.02em]">Una academia de verdad</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#5B636E]">
+                Practicás con máquina y tijera en nuestro salón, con un profesor al lado. Nada de videos sueltos: corte real, en grupo chico.
+              </p>
+            </div>
+            <a href={EVENTO.mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-[15px] font-semibold underline-offset-4 hover:underline">
+              <Pin className="h-4 w-4" /> Ver ubicación en el mapa
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Cómo te inscribís */}
+      <section className="bg-[#111418] text-white">
+        <div className="mx-auto max-w-5xl px-5 py-14">
+          <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Cómo te inscribís</h2>
+          <p className="mt-2 max-w-xl text-base leading-relaxed text-white/65">Todo desde el celular. Te lleva unos 3 minutos.</p>
+          <ol className="mt-8 grid gap-6 md:grid-cols-3">
+            {[
+              ["Elegís nivel y horario", "Ves al instante qué día empieza tu primera clase."],
+              ["Transferís a nuestro alias", `Solo la primera mensualidad, directo a la cuenta de ${TITULAR}.`],
+              ["Subís el comprobante", "Lo revisamos y te confirmamos tu lugar por WhatsApp."],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-4 md:flex-col">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/25 text-[15px] font-semibold">{i + 1}</span>
+                <span>
+                  <span className="block text-[17px] font-semibold">{t}</span>
+                  <span className="mt-1 block text-[15px] leading-relaxed text-white/65">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <button type="button" onClick={() => abrir()} className="mt-10 inline-flex w-full items-center justify-center rounded-2xl bg-white px-8 py-4 text-base font-semibold text-[#111418] transition hover:bg-white/90 sm:w-auto">
+            Empezar inscripción
+          </button>
+        </div>
+      </section>
+
+      {/* Confianza */}
+      <section className="mx-auto max-w-5xl px-5 py-14">
+        <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Inscribite tranquilo</h2>
+        <div className="mt-7 grid gap-3 md:grid-cols-3">
+          {CONFIANZA.map(({ ic: Ico, t, d }) => (
+            <div key={t} className="rounded-2xl border border-[#E6E8EC] p-5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F6EE] text-[#12A150]">
+                <Ico className="h-5 w-5" />
+              </span>
+              <p className="mt-4 text-[17px] font-semibold">{t}</p>
+              <p className="mt-1 text-[15px] leading-relaxed text-[#5B636E]">{d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Alumnos */}
+      <section className="mx-auto max-w-5xl px-5 pb-14">
+        <div className="grid items-center gap-8 rounded-3xl bg-[#F7F8FA] p-5 md:grid-cols-[1fr_1.2fr] md:p-10">
+          <video className="mx-auto aspect-[9/16] w-full max-w-[280px] rounded-2xl bg-black object-cover" controls playsInline preload="none" poster="/academia/testimonios.jpg" src="/academia/testimonios.mp4" />
+          <div>
+            <h2 className="text-2xl font-bold tracking-[-0.02em]">Lo que dicen los alumnos</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#5B636E]">Alumnos de Aaron cuentan cómo les cambió la forma de trabajar. Miralo antes de decidir.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Preguntas */}
+      <section className="mx-auto max-w-3xl px-5 pb-14">
+        <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Preguntas frecuentes</h2>
+        <div className="mt-6 divide-y divide-[#EEF0F2] border-y border-[#EEF0F2]">
+          {PREGUNTAS.map(([q, r]) => (
+            <details key={q} className="group py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold">
+                {q}
+                <span className="text-xl font-normal text-[#8A929C] transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#5B636E]">{r}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Cierre */}
+      <section className="mx-auto max-w-5xl px-5 pb-24">
+        <div className="rounded-3xl border border-[#E6E8EC] p-7 text-center md:p-12">
+          <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Tu lugar en 2027 empieza acá</h2>
+          <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-[#5B636E]">Clases desde la semana del {INICIO_CLASES.dia} de {INICIO_CLASES.mes}. Cada horario tiene lugares limitados.</p>
+          <button type="button" onClick={() => abrir()} className={`${btnPrimario} mt-6 w-full sm:w-auto sm:px-10`}>
+            Inscribirme
+          </button>
+        </div>
+      </section>
+
+      {/* WhatsApp flotante */}
+      <a
+        href={wa(MSG_DUDA)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Escribinos por WhatsApp"
+        className="fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(17,20,24,0.18)] transition hover:scale-105"
+      >
+        <WhatsIcon className="h-7 w-7" />
+      </a>
+    </Marco>
   );
 }
 
-const CONFIANZA = [
-  { t: "Pago seguro", d: "Transferís directo a la cuenta de Aaron Dalla Rosa. Nada de tarjetas ni claves." },
-  { t: "Cancelás cuando quieras", d: "Si no querés seguir, avisás por WhatsApp y listo." },
-  { t: "Te confirmamos por WhatsApp", d: "Revisamos tu pago y te escribimos para confirmar tu lugar." },
-];
-
 const FRASE: Record<Nivel, string> = {
   iniciante: "Nunca cortaste o recién estás empezando.",
-  avanzado: "Ya cortás y querés subir de nivel.",
-  educador: "Sos barbero avanzado y querés enseñar. Solo 10 lugares.",
+  avanzado: "Ya cortás y querés subir de nivel y cobrar más.",
+  educador: "Sos barbero avanzado y querés aprender a enseñar.",
 };
 
-function Titulo({ t, a, children }: { t: string; a?: string; children: React.ReactNode }) {
+const PREGUNTAS: [string, string][] = [
+  ["¿Las clases son presenciales?", "Sí. Todas las clases son en nuestro salón de Ciudad del Este, con profesor y práctica real."],
+  ["¿Cuándo empiezan?", `La semana del ${INICIO_CLASES.dia} de ${INICIO_CLASES.mes}. Al elegir tu horario ves la fecha exacta de tu primera clase.`],
+  ["¿Qué pago hoy?", "Solo la primera mensualidad. Mientras dure la promoción, la matrícula es gratis."],
+  ["¿Necesito llevar herramientas?", "Escribinos por WhatsApp antes de empezar y te contamos qué traer según tu nivel."],
+  ["¿Puedo dejar cuando quiera?", "Sí. Pagás mes a mes, sin contrato. Avisás por WhatsApp y no pagás el mes siguiente."],
+  ["¿Cómo sé que mi inscripción quedó?", "Después de subir el comprobante te escribimos por WhatsApp para confirmar tu lugar y tu horario."],
+];
+
+/* ---------- piezas ---------- */
+
+function Marco({ children }: { children: React.ReactNode }) {
+  return <div className="min-h-[100svh] bg-white font-sans text-[#111418] antialiased">{children}</div>;
+}
+
+function Paso({ t, a, children }: { t: string; a?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-2xl font-bold leading-tight tracking-tight">{t}</h2>
-      {a && <p className="mb-4 mt-1.5 text-[15px] leading-snug text-white/60">{a}</p>}
+      <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.02em]">{t}</h1>
+      {a && <p className="mb-6 mt-2 text-[15px] leading-relaxed text-[#5B636E]">{a}</p>}
       {children}
     </section>
   );
 }
 
-function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+function Opcion({ activo, disabled, onClick, children }: { activo?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-pressed={activo}
+      className={`w-full rounded-2xl border p-4 text-left transition active:scale-[0.995] disabled:cursor-not-allowed disabled:opacity-50 ${
+        activo ? "border-[#111418] bg-[#F7F8FA] ring-1 ring-[#111418]" : "border-[#E6E8EC] bg-white hover:border-[#9AA1AB]"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Fila({ k, v, ultimo }: { k: string; v: string; ultimo?: boolean }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-4 py-2.5 ${ultimo ? "" : "border-b border-[#EEF0F2]"}`}>
+      <span className="text-[15px] text-[#5B636E]">{k}</span>
+      <span className="text-right text-[15px] font-semibold">{v}</span>
+    </div>
+  );
+}
+
+function Punto({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2.5">
+      <Check className="mt-[3px] h-4 w-4 shrink-0 text-[#12A150]" />
+      <span className="leading-snug">{children}</span>
+    </li>
+  );
+}
+
+function Campo({ etiqueta, ayuda, children }: { etiqueta: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-white/75">{etiqueta}</span>
+      <span className="mb-1.5 block text-[15px] font-medium">{etiqueta}</span>
       {children}
+      {ayuda && <span className="mt-1.5 block text-sm text-[#8A929C]">{ayuda}</span>}
     </label>
   );
 }
+
+type Ic = { className?: string };
+const Check = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+const Flecha = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
+    <path d="M15 18l-6-6 6-6" />
+  </svg>
+);
+const Escudo = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" />
+    <path d="M9 12l2 2 4-4" />
+  </svg>
+);
+const Reloj = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+);
+const Pin = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+);
+const Subir = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+  </svg>
+);
+const WhatsIcon = ({ className }: Ic) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+    <path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.4-.3z" />
+  </svg>
+);
+
+const CONFIANZA = [
+  { ic: Escudo, t: "Pago directo y seguro", d: `Transferís a la cuenta de ${TITULAR}. Nunca pedimos tarjeta, claves ni códigos.` },
+  { ic: Reloj, t: "Sin contrato", d: "Pagás mes a mes. Si no querés seguir, avisás por WhatsApp y no pagás el mes siguiente." },
+  { ic: WhatsIcon, t: "Personas reales", d: "Cualquier duda, antes o después de inscribirte, te responde nuestro equipo por WhatsApp." },
+];
