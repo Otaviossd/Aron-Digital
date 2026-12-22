@@ -122,3 +122,11 @@ export const CUPOS_SALON = 10;
 export const salonesDe = (cupos: number) => Math.max(1, Math.ceil(cupos / CUPOS_SALON));
 export const salonPorOrden = (posicion: number) => Math.floor(posicion / CUPOS_SALON) + 1; // posicion empieza en 0
 export const labelSalon = (labelTurma: string, salon: number, cupos: number) => (salonesDe(cupos) > 1 ? `${labelTurma} · Salón ${salon}` : labelTurma);
+
+// Las clases de 2027 arrancan la semana del lunes 11 de enero. Cada turma empieza el día que le toca de esa semana.
+export const INICIO_CLASES = { dia: 11, mes: "enero", anio: 2027 };
+export const primeraClase = (t: Turma) => {
+  const i = DIAS.findIndex((d) => d.nombre === t.dia);
+  const n = INICIO_CLASES.dia + Math.max(0, i);
+  return { dia: t.dia, n, texto: `${t.dia} ${n} de ${INICIO_CLASES.mes}` };
+};

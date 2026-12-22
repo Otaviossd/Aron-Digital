@@ -195,3 +195,6 @@ export function linkWhatsAppVenta(plan: "anual" | "vitalicio" | "completo") {
   const msg = `¡Hola! Quiero el curso online de barbería, ${plan === "anual" ? "plan de 1 año" : plan === "vitalicio" ? "plan vitalicio" : "plan vitalicio + Cómo crecer en redes sociales"} (${gs(p.valor)}). ¿Cómo hago para pagar?`;
   return `https://wa.me/${WHATSAPP_VENTAS_NUMERO}?text=${encodeURIComponent(msg)}`;
 }
+
+// WhatsApp de atención de la academia (para dudas durante la inscripción).
+export const ACADEMIA_WHATSAPP = "595994518139";
