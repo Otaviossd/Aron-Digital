@@ -25,7 +25,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
             <span style={{ fontSize: 18, opacity: 0.8 }}>Recibo</span>
             <span style={{ fontSize: 30, fontWeight: 700 }}>{r.numero}</span>
             <span style={{ fontSize: 18, opacity: 0.8, marginTop: 6 }}>{r.fecha}</span>
-            <div style={{ display: "flex", marginTop: 26, alignSelf: "flex-start", background: "white", color: "#1543B0", fontSize: 22, fontWeight: 700, borderRadius: 999, padding: "8px 20px" }}>✓ PAGADO</div>
+            <div style={{ display: "flex", marginTop: 26, alignSelf: "flex-start", background: "white", color: "#1543B0", fontSize: 22, fontWeight: 700, borderRadius: 999, padding: "8px 20px", alignItems: "center" }}>
+              <div style={{ display: "flex", width: 12, height: 12, borderRadius: 999, background: "#22C55E", marginRight: 10 }} />
+              PAGADO
+            </div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, marginLeft: 28, background: "white", borderRadius: 24, padding: "30px 40px" }}>
