@@ -15,11 +15,11 @@ const wa = (texto: string) => `https://wa.me/${ACADEMIA_WHATSAPP}?text=${encodeU
 const MSG_DUDA = "Hola! Tengo una duda sobre la inscripción a la academia presencial de La Nueva Ola.";
 
 const btnPrimario =
-  "inline-flex items-center justify-center rounded-2xl bg-[#1D4ED8] px-6 py-4 text-base font-semibold text-white transition hover:bg-[#1A43BF] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#C9CDD3]";
+  "inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#7DB0F7] to-[#1A4BB8] px-6 py-4 text-base font-medium text-white shadow-[0_10px_24px_-10px_rgba(26,75,184,0.8)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-[#C9D3E3] disabled:to-[#C9D3E3] disabled:shadow-none";
 const btnSecundario =
-  "inline-flex items-center justify-center rounded-2xl border border-[#D9DDE2] bg-white px-5 py-4 text-base font-semibold text-[#0B1530] transition hover:border-[#2F6BFF] active:scale-[0.99]";
+  "inline-flex items-center justify-center rounded-xl border border-[#D6E0F0] bg-white px-5 py-4 text-base font-medium text-[#0D2B6B] transition hover:border-[#2F6BFF] active:scale-[0.99]";
 const campo =
-  "w-full rounded-xl border border-[#D9DDE2] bg-white px-4 py-3.5 text-base text-[#0B1530] outline-none transition placeholder:text-[#9AA1AB] focus:border-[#2F6BFF] focus:ring-4 focus:ring-[#2F6BFF]/15";
+  "w-full rounded-xl border border-[#D9DDE2] bg-white px-4 py-3.5 text-base text-[#0D2B6B] outline-none transition placeholder:text-[#9AA1AB] focus:border-[#2F6BFF] focus:ring-4 focus:ring-[#2F6BFF]/15";
 
 export default function InscripcionAcademia() {
   const [abierto, setAbierto] = useState(false);
@@ -165,7 +165,7 @@ export default function InscripcionAcademia() {
       <Marco>
         <header className="sticky top-0 z-20 border-b border-[#EBEFF6] bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-5 py-3.5">
-            <button type="button" onClick={() => ir(paso - 1)} className="-ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[15px] font-medium text-[#5B636E] hover:text-[#0B1530]">
+            <button type="button" onClick={() => ir(paso - 1)} className="-ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[15px] font-medium text-[#5B636E] hover:text-[#0D2B6B]">
               <Flecha /> Atrás
             </button>
             <p className="text-[15px] font-semibold">Inscripción</p>
@@ -294,7 +294,7 @@ export default function InscripcionAcademia() {
                 <p className="text-sm text-[#5B636E]">Alias</p>
                 <div className="mt-1 flex items-center justify-between gap-3">
                   <p className="break-all text-2xl font-bold tracking-tight">{ACADEMIA_INSCRIPCION_PAGO.alias}</p>
-                  <button type="button" onClick={copiar} className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${copiado ? "bg-[#EAF0FF] text-[#1D4ED8]" : "bg-[#F1F2F4] text-[#0B1530] hover:bg-[#E3E8F2]"}`}>
+                  <button type="button" onClick={copiar} className={`shrink-0 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${copiado ? "bg-[#EAF0FF] text-[#1D4ED8]" : "bg-[#F1F2F4] text-[#0D2B6B] hover:bg-[#E3E8F2]"}`}>
                     {copiado ? "Copiado" : "Copiar"}
                   </button>
                 </div>
@@ -353,220 +353,285 @@ export default function InscripcionAcademia() {
   // ---------- Página de venta ----------
   return (
     <Marco>
-      {/* Hero azul marino */}
-      <section className="relative overflow-hidden bg-[#071330] text-white">
-        <div aria-hidden className="pointer-events-none absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#2F6BFF]/30 blur-[110px]" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 h-80 w-80 rounded-full bg-[#1D4ED8]/25 blur-[100px]" />
-        <nav className="relative mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <span className="flex items-center gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-lno.png" alt="" className="h-8 w-8 rounded-lg" />
-            <span className="text-[15px] font-semibold">La Nueva Ola Academy</span>
-          </span>
-          <a href={wa(MSG_DUDA)} target="_blank" rel="noreferrer" className="rounded-full border border-white/15 px-3.5 py-1.5 text-sm font-medium text-white/80 hover:text-white">
-            Contacto
-          </a>
-        </nav>
-
-        <div className="relative mx-auto grid max-w-5xl gap-8 px-5 pb-10 pt-3 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-12 md:pb-16 md:pt-8">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#5B8CFF]/30 bg-[#2F6BFF]/15 px-3 py-1.5 text-[13px] font-medium text-[#BFD3FF]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#7EA6FF]" /> Inscripciones abiertas · desde el {INICIO_CLASES.dia} de {INICIO_CLASES.mes}
-            </p>
-            <h1 className="mt-5 text-[clamp(2rem,8.6vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.03em]">
-              Aprendé barbería en persona, con <span className="text-[#8FB2FF]">Aaron Dalla Rosa</span>.
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(#E4ECFA_1px,transparent_1px),linear-gradient(90deg,#E4ECFA_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_30%_20%,black,transparent_75%)]" />
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-6 pb-12 pt-8 md:grid-cols-[1fr_1fr] md:items-center md:gap-6 md:pb-0 md:pt-14">
+          <div className="text-center md:pb-16 md:text-left">
+            <Logo />
+            <h1 className="mx-auto mt-8 max-w-md text-[clamp(1.75rem,7.4vw,2.9rem)] font-normal leading-[1.15] tracking-[-0.025em] text-[#0D2B6B] md:mx-0">
+              Aprendé barbería en persona, con Aaron Dalla Rosa
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/70 md:text-[17px]">
-              Clases presenciales en Ciudad del Este, en grupos chicos. Elegís tu nivel y horario, y en 3 minutos asegurás tu lugar.
+            <p className="mx-auto mt-5 max-w-md text-[15px] leading-relaxed text-[#56627A] md:mx-0">
+              Clases <strong className="font-semibold text-[#0D2B6B]">presenciales en Ciudad del Este</strong>, en grupos chicos y con un profesor al lado. Las clases empiezan la{" "}
+              <strong className="font-semibold text-[#0D2B6B]">semana del {INICIO_CLASES.dia} de {INICIO_CLASES.mes}</strong>.
             </p>
-            <div className="mt-7 grid gap-3 sm:flex">
-              <button type="button" onClick={() => abrir()} className={`${btnPrimario} shadow-[0_10px_30px_-8px_rgba(47,107,255,0.7)] sm:px-8`}>
-                Inscribirme
+            <div className="mx-auto mt-8 grid max-w-sm gap-3 md:mx-0">
+              <button type="button" onClick={() => abrir()} className={btnPrimario}>
+                Quiero inscribirme
               </button>
-              <a href={wa(MSG_DUDA)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-base font-semibold text-white transition hover:bg-white/10">
-                <WhatsIcon className="mr-2 h-5 w-5 text-[#25D366]" /> Hablar por WhatsApp
-              </a>
+              {matricula === 0 && (
+                <p className="text-[13px] text-[#56627A]">
+                  Matrícula <span className="line-through">{fmtGs(MATRICULA_GS)}</span> <strong className="font-semibold text-[#1F5FD1]">gratis</strong> por tiempo limitado
+                </p>
+              )}
             </div>
-            {matricula === 0 && (
-              <p className="mt-4 text-sm text-white/60">
-                Matrícula <span className="line-through">{fmtGs(MATRICULA_GS)}</span> <strong className="text-[#8FB2FF]">gratis</strong> por tiempo limitado.
-              </p>
-            )}
           </div>
 
-          <div className="relative">
-            <div className="relative overflow-hidden rounded-3xl bg-[#D9DCE1] ring-1 ring-white/10">
+          {/* Composición: bloques azules + foto de la academia + Aaron recortado */}
+          <div className="relative mx-auto h-[420px] w-full max-w-[400px] md:h-[560px] md:max-w-none">
+            <div className="absolute bottom-0 left-[14%] top-0 w-[48%] overflow-hidden rounded-sm bg-gradient-to-b from-[#3E7BE6] to-[#123C9C]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/aaron/retrato.jpg" alt="Aaron Dalla Rosa, profesor de la academia" className="aspect-[4/3] w-full object-cover object-[50%_18%] md:aspect-[4/5]" />
-              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#071330] to-transparent" />
-              <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                <div>
-                  <p className="text-[15px] font-semibold">Aaron Dalla Rosa</p>
-                  <p className="text-[13px] text-white/70">Barbero, educador y fundador de LNO</p>
-                </div>
-              </div>
+              <img src="/academia/fachada.jpg" alt="" className="h-full w-full object-cover opacity-45 mix-blend-luminosity" />
             </div>
+            <div className="absolute bottom-[10%] right-[6%] top-[16%] w-[34%] rounded-sm bg-gradient-to-b from-[#5D93EE]/80 to-[#1A4BB8]/80" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/aaron/retrato-recorte.webp" alt="Aaron Dalla Rosa" className="absolute bottom-0 left-1/2 h-[96%] w-auto -translate-x-1/2 object-contain drop-shadow-[0_20px_30px_rgba(13,43,107,0.25)]" />
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
           </div>
+        </div>
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="h-px bg-gradient-to-r from-transparent via-[#3E7BE6] to-transparent" />
         </div>
       </section>
 
-      {/* Datos rápidos */}
-      <section className="bg-[#F3F6FC]">
-        <dl className="mx-auto grid max-w-5xl grid-cols-2 gap-2.5 px-5 py-6 md:grid-cols-4 md:gap-3 md:py-8">
-          {[
-            ["Modalidad", "Presencial"],
-            ["Dónde", "Ciudad del Este"],
-            ["Inicio", `Semana del ${INICIO_CLASES.dia}/01`],
-            ["Desde", `${fmtGs(NIVELES.iniciante.mensualidad)}/mes`],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-2xl border border-[#DCE5F7] bg-white px-4 py-3.5">
-              <dt className="text-[12px] font-medium text-[#2F5BD3]">{k}</dt>
-              <dd className="mt-0.5 text-[15px] font-semibold md:text-base">{v}</dd>
-            </div>
-          ))}
-        </dl>
+      {/* Niveles */}
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <Titulo2>Elegí el nivel que va con vos</Titulo2>
+        <div className="mt-9 grid gap-4 md:grid-cols-3">
+          {ORDEN.map((x) => {
+            const dest = x === "avanzado";
+            return (
+              <button
+                key={x}
+                type="button"
+                onClick={() => abrir(x)}
+                className={`flex flex-col rounded-xl p-6 text-left transition hover:-translate-y-0.5 ${
+                  dest
+                    ? "bg-gradient-to-br from-[#4F8AEC] to-[#1543B0] text-white shadow-[0_18px_40px_-14px_rgba(21,67,176,0.55)]"
+                    : "bg-white shadow-[0_2px_4px_rgba(13,43,107,0.04),0_10px_30px_-10px_rgba(13,43,107,0.18)] ring-1 ring-[#E8EEF8]"
+                }`}
+              >
+                <IconoCirculo claro={dest}>
+                  <Tijera className="h-5 w-5" />
+                </IconoCirculo>
+                <span className={`mt-5 text-[17px] font-medium ${dest ? "text-white" : "text-[#0D2B6B]"}`}>{NIVELES[x].nombre}</span>
+                <span className={`mt-1 text-sm leading-relaxed ${dest ? "text-white/80" : "text-[#56627A]"}`}>{FRASE[x]}</span>
+                <ul className={`mt-4 grid gap-1.5 text-[13px] leading-relaxed ${dest ? "text-white/85" : "text-[#56627A]"}`}>
+                  {NIVELES[x].aprenderas.slice(0, 3).map((a) => (
+                    <li key={a} className="flex gap-2">
+                      <span className={`mt-[7px] h-1 w-1 shrink-0 rounded-full ${dest ? "bg-white" : "bg-[#3E7BE6]"}`} />
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+                <span className={`mt-auto flex items-center justify-between pt-6 ${dest ? "text-white" : "text-[#0D2B6B]"}`}>
+                  <span className="text-[17px] font-semibold">
+                    {fmtGs(NIVELES[x].mensualidad)}
+                    <span className={`text-[13px] font-normal ${dest ? "text-white/70" : "text-[#8A96AD]"}`}> /mes</span>
+                  </span>
+                  <span className={`text-sm font-medium ${dest ? "text-white" : "text-[#1F5FD1]"}`}>Elegir ›</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
-      {/* Niveles */}
-      <section className="mx-auto max-w-5xl px-5 py-12 md:py-14">
-        <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Elegí tu nivel</h2>
-        <p className="mt-2 max-w-xl text-base leading-relaxed text-[#5B636E]">Tres niveles, según dónde estás hoy. Una clase por semana, siempre el mismo día y horario.</p>
-        <div className="mt-7 grid gap-3 md:grid-cols-3">
-          {ORDEN.map((x) => (
-            <button key={x} type="button" onClick={() => abrir(x)} className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#E3E8F2] bg-white p-5 pt-6 text-left shadow-[0_1px_2px_rgba(11,21,48,0.04)] transition hover:border-[#2F6BFF]">
-              <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#1D4ED8] to-[#7EA6FF]" />
-              <span className="text-lg font-semibold">{NIVELES[x].nombre}</span>
-              <span className="mt-1 text-[15px] leading-snug text-[#5B636E]">{FRASE[x]}</span>
-              <ul className="mt-4 grid gap-2 text-[15px] text-[#3A414A]">
-                {NIVELES[x].aprenderas.slice(0, 3).map((a) => (
-                  <Punto key={a}>{a}</Punto>
-                ))}
-              </ul>
-              <span className="mt-auto flex items-center justify-between pt-5">
-                <span className="text-lg font-bold">
-                  {fmtGs(NIVELES[x].mensualidad)}
-                  <span className="text-sm font-normal text-[#8A929C]">/mes</span>
-                </span>
-                <span className="rounded-full bg-[#EAF0FF] px-3.5 py-1.5 text-sm font-semibold text-[#1D4ED8] transition group-hover:bg-[#1D4ED8] group-hover:text-white">Elegir</span>
-              </span>
-            </button>
-          ))}
+      {/* Quién es Aaron: bloque azul */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#5C95EE] via-[#2559CC] to-[#0F3A9E] text-white">
+        <div aria-hidden className="absolute left-1/2 top-0 h-5 w-10 -translate-x-1/2 rounded-b-full bg-white" />
+        <div className="mx-auto grid max-w-6xl md:grid-cols-[1fr_1.1fr] md:items-end">
+          <div className="relative order-2 h-[380px] md:order-1 md:h-[560px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/aaron/retrato-recorte.webp" alt="" aria-hidden className="absolute bottom-0 left-[-12%] h-[92%] w-auto opacity-20 blur-[1px]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/aaron/retrato-recorte.webp" alt="Aaron Dalla Rosa" className="absolute bottom-0 left-1/2 h-[98%] w-auto -translate-x-1/2 drop-shadow-[0_20px_40px_rgba(5,20,60,0.45)]" />
+          </div>
+          <div className="order-1 px-6 pb-4 pt-16 md:order-2 md:py-20">
+            <Titulo2 claro>Quién es Aaron Dalla Rosa</Titulo2>
+            <div className="mt-6 grid max-w-lg gap-4 text-[15px] leading-relaxed text-white/85">
+              <p>Aaron es barbero y educador, fundador de La Nueva Ola Academy en Ciudad del Este.</p>
+              <p>Enseña a barberos que recién empiezan y a profesionales que quieren subir de nivel, con un método paso a paso y práctica real en el salón.</p>
+              <p>En la academia vas a aprender sus técnicas en persona, en grupos chicos, con un profesor que te corrige en el momento.</p>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* La academia */}
-      <section className="mx-auto max-w-5xl px-5 pb-12 md:pb-14">
-        <div className="grid gap-3 md:grid-cols-[1.4fr_1fr]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/academia/fachada.jpg" alt="Salón de la LNO Academy en Ciudad del Este" className="aspect-[4/3] w-full rounded-3xl object-cover md:aspect-auto md:h-full" />
-          <div className="flex flex-col justify-between gap-6 rounded-3xl bg-[#F3F6FC] p-6">
-            <div>
-              <h2 className="text-2xl font-bold tracking-[-0.02em]">Una academia de verdad</h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#5B636E]">
-                Practicás con máquina y tijera en nuestro salón, con un profesor al lado. Nada de videos sueltos: corte real, en grupo chico.
-              </p>
-            </div>
-            <a href={EVENTO.mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-[15px] font-semibold underline-offset-4 hover:underline">
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <div className="grid gap-8 md:grid-cols-2 md:items-center">
+          <div>
+            <Titulo2>Una academia de verdad</Titulo2>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#56627A]">
+              Practicás con máquina y tijera en nuestro salón de Ciudad del Este. Nada de videos sueltos: <strong className="font-semibold text-[#0D2B6B]">corte real, en grupo chico</strong>, una vez por semana en el día y horario que elijas.
+            </p>
+            <a href={EVENTO.mapsUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[#1F5FD1] hover:underline">
               <Pin className="h-4 w-4" /> Ver ubicación en el mapa
             </a>
           </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/academia/fachada.jpg" alt="Salón de la LNO Academy" className="aspect-[4/3] w-full rounded-xl object-cover shadow-[0_20px_50px_-20px_rgba(13,43,107,0.45)]" />
         </div>
       </section>
 
       {/* Cómo te inscribís */}
-      <section className="relative overflow-hidden bg-[#071330] text-white">
-        <div aria-hidden className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-[#2F6BFF]/25 blur-[100px]" />
-        <div className="relative mx-auto max-w-5xl px-5 py-12 md:py-14">
-          <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Cómo te inscribís</h2>
-          <p className="mt-2 max-w-xl text-base leading-relaxed text-white/65">Todo desde el celular. Te lleva unos 3 minutos.</p>
-          <ol className="mt-8 grid gap-6 md:grid-cols-3">
+      <section className="bg-[#F5F8FD]">
+        <div className="mx-auto max-w-6xl px-6 py-16">
+          <Titulo2>Cómo te inscribís</Titulo2>
+          <p className="mt-3 text-[15px] text-[#56627A]">Todo desde el celular, en unos 3 minutos.</p>
+          <ol className="mt-9 grid gap-4 md:grid-cols-3">
             {[
-              ["Elegís nivel y horario", "Ves al instante qué día empieza tu primera clase."],
-              ["Transferís a nuestro alias", `Solo la primera mensualidad, directo a la cuenta de ${TITULAR}.`],
-              ["Subís el comprobante", "Lo revisamos, confirmamos tu lugar y te enviamos tu recibo por WhatsApp."],
+              ["Elegís nivel y horario", "Al elegir, ves la fecha exacta de tu primera clase."],
+              ["Transferís la primera cuota", `Directo a la cuenta de ${TITULAR}, por alias.`],
+              ["Subís el comprobante", "Confirmamos tu lugar y te enviamos tu recibo por WhatsApp."],
             ].map(([t, d], i) => (
-              <li key={t} className="flex gap-4 md:flex-col">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2F6BFF] text-[15px] font-semibold shadow-[0_6px_18px_-4px_rgba(47,107,255,0.8)]">{i + 1}</span>
-                <span>
-                  <span className="block text-[17px] font-semibold">{t}</span>
-                  <span className="mt-1 block text-[15px] leading-relaxed text-white/65">{d}</span>
-                </span>
+              <li key={t} className="rounded-xl bg-white p-6 shadow-[0_10px_30px_-12px_rgba(13,43,107,0.18)] ring-1 ring-[#E8EEF8]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#6FA4F2] to-[#1A4BB8] text-sm font-semibold text-white">{i + 1}</span>
+                <p className="mt-4 text-base font-medium text-[#0D2B6B]">{t}</p>
+                <p className="mt-1 text-sm leading-relaxed text-[#56627A]">{d}</p>
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => abrir()} className="mt-10 inline-flex w-full items-center justify-center rounded-2xl bg-white px-8 py-4 text-base font-semibold text-[#0B1530] transition hover:bg-[#EAF0FF] sm:w-auto">
-            Empezar inscripción
-          </button>
         </div>
       </section>
 
       {/* Confianza */}
-      <section className="mx-auto max-w-5xl px-5 py-12 md:py-14">
-        <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Inscribite tranquilo</h2>
-        <div className="mt-7 grid gap-3 md:grid-cols-2">
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <Titulo2>Inscribite tranquilo</Titulo2>
+        <div className="mt-9 grid gap-x-8 gap-y-7 md:grid-cols-2">
           {CONFIANZA.map(({ ic: Ico, t, d }) => (
-            <div key={t} className="rounded-2xl border border-[#E3E8F2] p-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF0FF] text-[#1D4ED8]">
+            <div key={t} className="flex gap-4">
+              <IconoCirculo>
                 <Ico className="h-5 w-5" />
-              </span>
-              <p className="mt-4 text-[17px] font-semibold">{t}</p>
-              <p className="mt-1 text-[15px] leading-relaxed text-[#5B636E]">{d}</p>
+              </IconoCirculo>
+              <div>
+                <p className="text-base font-medium text-[#0D2B6B]">{t}</p>
+                <p className="mt-1 text-sm leading-relaxed text-[#56627A]">{d}</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
       {/* Alumnos */}
-      <section className="mx-auto max-w-5xl px-5 pb-12 md:pb-14">
-        <div className="grid items-center gap-8 rounded-3xl bg-[#F3F6FC] p-5 md:grid-cols-[1fr_1.2fr] md:p-10">
-          <video className="mx-auto aspect-[9/16] w-full max-w-[280px] rounded-2xl bg-black object-cover" controls playsInline preload="none" poster="/academia/testimonios.jpg" src="/academia/testimonios.mp4" />
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#5C95EE] via-[#2559CC] to-[#0F3A9E] text-white">
+        <div aria-hidden className="absolute left-1/2 top-0 h-5 w-10 -translate-x-1/2 rounded-b-full bg-white" />
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-[1fr_1fr] md:items-center">
           <div>
-            <h2 className="text-2xl font-bold tracking-[-0.02em]">Lo que dicen los alumnos</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-[#5B636E]">Alumnos de Aaron cuentan cómo les cambió la forma de trabajar. Miralo antes de decidir.</p>
+            <Titulo2 claro>Lo que dicen los alumnos</Titulo2>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">Alumnos de Aaron cuentan cómo les cambió la forma de trabajar. Miralo antes de decidir.</p>
           </div>
+          <video className="mx-auto aspect-[9/16] w-full max-w-[290px] rounded-xl bg-black object-cover shadow-[0_30px_60px_-20px_rgba(5,20,60,0.6)]" controls playsInline preload="none" poster="/academia/testimonios.jpg" src="/academia/testimonios.mp4" />
         </div>
       </section>
 
       {/* Preguntas */}
-      <section className="mx-auto max-w-3xl px-5 pb-12 md:pb-14">
-        <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Preguntas frecuentes</h2>
-        <div className="mt-6 divide-y divide-[#EBEFF6] border-y border-[#EBEFF6]">
+      <section className="mx-auto max-w-3xl px-6 py-16">
+        <Titulo2>Preguntas frecuentes</Titulo2>
+        <div className="mt-8 divide-y divide-[#E8EEF8] border-y border-[#E8EEF8]">
           {PREGUNTAS.map(([q, r]) => (
             <details key={q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium text-[#0D2B6B]">
                 {q}
-                <span className="text-xl font-normal text-[#8A929C] transition group-open:rotate-45">+</span>
+                <span className="text-xl font-light text-[#3E7BE6] transition group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#5B636E]">{r}</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#56627A]">{r}</p>
             </details>
           ))}
         </div>
       </section>
 
       {/* Cierre */}
-      <section className="mx-auto max-w-5xl px-5 pb-24">
-        <div className="rounded-3xl border border-[#E3E8F2] p-7 text-center md:p-12">
-          <h2 className="text-[clamp(1.6rem,6vw,2.2rem)] font-bold tracking-[-0.02em]">Tu lugar en 2027 empieza acá</h2>
-          <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-[#5B636E]">Clases desde la semana del {INICIO_CLASES.dia} de {INICIO_CLASES.mes}. Cada horario tiene lugares limitados.</p>
-          <button type="button" onClick={() => abrir()} className={`${btnPrimario} mt-6 w-full sm:w-auto sm:px-10`}>
-            Inscribirme
-          </button>
+      <section className="mx-auto max-w-6xl px-6 pb-14">
+        <div className="grid gap-8 rounded-2xl bg-[#F5F8FD] p-7 md:grid-cols-2 md:items-center md:p-12">
+          <div>
+            <Titulo2>Tu lugar en 2027 empieza acá</Titulo2>
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#56627A]">Clases desde la semana del {INICIO_CLASES.dia} de {INICIO_CLASES.mes}. Cada horario tiene lugares limitados.</p>
+          </div>
+          <div className="grid gap-3">
+            <button type="button" onClick={() => abrir()} className={btnPrimario}>
+              Quiero inscribirme
+            </button>
+            <a href={wa(MSG_DUDA)} target="_blank" rel="noreferrer" className={btnSecundario}>
+              <WhatsIcon className="mr-2 h-5 w-5 text-[#25D366]" /> Tengo una duda
+            </a>
+            <p className="flex items-center justify-center gap-1.5 text-xs text-[#8A96AD]">
+              <Candado className="h-3.5 w-3.5" /> Tus datos están protegidos. Pago directo, sin tarjeta.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* WhatsApp flotante */}
+      <footer className="mx-auto max-w-6xl px-6 pb-24">
+        <div className="h-px bg-gradient-to-r from-transparent via-[#3E7BE6] to-transparent" />
+        <div className="flex flex-col items-center gap-3 py-7 text-center md:flex-row md:justify-between md:text-left">
+          <Logo chico />
+          <p className="text-xs leading-relaxed text-[#8A96AD]">La Nueva Ola Academy · Academia presencial de barbería · Ciudad del Este, Paraguay</p>
+        </div>
+      </footer>
+
       <a
         href={wa(MSG_DUDA)}
         target="_blank"
         rel="noreferrer"
         aria-label="Escribinos por WhatsApp"
-        className="fixed bottom-4 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(17,20,24,0.18)] transition hover:scale-105"
+        className="fixed bottom-4 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_24px_rgba(13,43,107,0.25)] transition hover:scale-105"
       >
         <WhatsIcon className="h-6 w-6" />
       </a>
     </Marco>
   );
 }
+
+function Logo({ chico }: { chico?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-lno.png" alt="" className={chico ? "h-7 w-7 rounded-md" : "h-9 w-9 rounded-lg"} />
+      <span className="text-left leading-tight">
+        <span className={`block font-semibold tracking-tight text-[#1F5FD1] ${chico ? "text-sm" : "text-[17px]"}`}>La Nueva Ola</span>
+        <span className="block text-[11px] text-[#8A96AD]">academy · Ciudad del Este</span>
+      </span>
+    </span>
+  );
+}
+
+function Titulo2({ children, claro }: { children: React.ReactNode; claro?: boolean }) {
+  return (
+    <h2 className={`flex items-start gap-2.5 text-[clamp(1.5rem,5.6vw,2.1rem)] font-normal leading-[1.2] tracking-[-0.02em] ${claro ? "text-white" : "text-[#0D2B6B]"}`}>
+      <span aria-hidden className={`mt-[0.45em] inline-block h-0 w-0 shrink-0 border-y-[6px] border-l-[9px] border-y-transparent ${claro ? "border-l-white" : "border-l-[#3E7BE6]"}`} />
+      <span>{children}</span>
+    </h2>
+  );
+}
+
+function IconoCirculo({ children, claro }: { children: React.ReactNode; claro?: boolean }) {
+  return (
+    <span
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+        claro ? "bg-white/20 text-white ring-1 ring-white/40" : "bg-gradient-to-br from-[#6FA4F2] to-[#1A4BB8] text-white shadow-[0_6px_16px_-6px_rgba(26,75,184,0.7)]"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+const Tijera = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <circle cx="6" cy="6" r="3" />
+    <circle cx="6" cy="18" r="3" />
+    <path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12" />
+  </svg>
+);
+const Candado = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 018 0v4" />
+  </svg>
+);
 
 const FRASE: Record<Nivel, string> = {
   iniciante: "Nunca cortaste o recién estás empezando.",
@@ -586,13 +651,13 @@ const PREGUNTAS: [string, string][] = [
 /* ---------- piezas ---------- */
 
 function Marco({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-[100svh] bg-white font-sans text-[#0B1530] antialiased">{children}</div>;
+  return <div className="min-h-[100svh] bg-white font-sans text-[#0D2B6B] antialiased">{children}</div>;
 }
 
 function Paso({ t, a, children }: { t: string; a?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.02em]">{t}</h1>
+      <h1 className="text-[1.75rem] font-normal leading-tight tracking-[-0.02em] text-[#0D2B6B]">{t}</h1>
       {a && <p className="mb-6 mt-2 text-[15px] leading-relaxed text-[#5B636E]">{a}</p>}
       {children}
     </section>
