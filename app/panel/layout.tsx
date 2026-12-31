@@ -5,6 +5,7 @@ import { EVENTO } from "@/lib/config";
 import { ETIQUETA_ROL, sesionPanel } from "@/lib/panel";
 import PanelSidebar from "@/components/panel/PanelSidebar";
 import PanelTopbar from "@/components/panel/PanelTopbar";
+import { ProveedorNavegacion, ZonaContenido } from "@/components/panel/Navegacion";
 
 export const metadata: Metadata = {
   title: { default: "Panel · La Nueva Ola", template: "%s · Panel" },
@@ -34,12 +35,16 @@ async function Guard({ children }: { children: React.ReactNode }) {
   const sinGrupo = Number((evt as { no_entraron?: number } | null)?.no_entraron ?? 0);
 
   return (
+    <ProveedorNavegacion>
     <div className="panel-raiz min-h-screen bg-panel-bg font-sans text-panel-ink print:bg-white">
       <PanelSidebar email={s.email} rolEtiqueta={ETIQUETA_ROL[s.rol]} esAdminCompleto={s.rol === "admin"} />
       <div className="lg:pl-[264px] print:pl-0">
         <PanelTopbar atrasados={atrasados} sinGrupo={sinGrupo} />
-        <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">{children}</main>
+        <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">
+          <ZonaContenido>{children}</ZonaContenido>
+        </main>
       </div>
     </div>
+    </ProveedorNavegacion>
   );
 }

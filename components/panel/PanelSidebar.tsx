@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { LinkPanel, useNavegar } from "./Navegacion";
 import { usePathname } from "next/navigation";
 import Icono, { type NombreIcono } from "./Icono";
 
@@ -44,7 +44,10 @@ export const NAV: Grupo[] = [
 ];
 
 export default function PanelSidebar({ email, rolEtiqueta, esAdminCompleto }: { email: string; rolEtiqueta: string; esAdminCompleto: boolean }) {
-  const pathname = usePathname();
+  const pathnameReal = usePathname();
+  const { destino, pendiente } = useNavegar();
+  // Al tocar una sección se marca al instante, aunque los datos todavía estén llegando.
+  const pathname = pendiente && destino ? destino.split("?")[0] : pathnameReal;
   const casilla = useRef<HTMLInputElement>(null);
   const buscador = useRef<HTMLInputElement>(null);
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
@@ -102,7 +105,7 @@ export default function PanelSidebar({ email, rolEtiqueta, esAdminCompleto }: { 
           if (g.href) {
             const activo = pathname === g.href;
             return (
-              <Link
+              <LinkPanel
                 key={g.id}
                 href={g.href}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
@@ -110,7 +113,7 @@ export default function PanelSidebar({ email, rolEtiqueta, esAdminCompleto }: { 
                 }`}
               >
                 <Icono n={g.icono} /> {g.label}
-              </Link>
+              </LinkPanel>
             );
           }
           const hijos = (g.hijos ?? []).filter((h) => !h.soloAdmin || esAdminCompleto);
@@ -142,10 +145,10 @@ export default function PanelSidebar({ email, rolEtiqueta, esAdminCompleto }: { 
                         <Icono n={h.icono} className="h-4 w-4" /> {h.label}
                       </a>
                     ) : (
-                      <Link key={h.href} href={h.href} className={clase}>
+                      <LinkPanel key={h.href} href={h.href} className={clase}>
                         <Icono n={h.icono} className="h-4 w-4" /> {h.label}
                         {activo && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-panel-accent" aria-hidden="true" />}
-                      </Link>
+                      </LinkPanel>
                     );
                   })}
                 </div>

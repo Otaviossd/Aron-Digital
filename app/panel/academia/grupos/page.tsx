@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import BotonEnviar from "@/components/panel/BotonEnviar";
-import { cambiarActivoGrupo, crearGruposAcademia } from "@/app/panel/acciones";
+import { BotonActivoGrupo, BotonCrearGrupos, MoverGrupo } from "@/components/panel/AccionesAcademia";
+import { LinkPanel } from "@/components/panel/Navegacion";
 import { BotonImprimir } from "@/components/panel/Cliente";
 import { FormGrupo } from "@/components/panel/Formularios";
 import Icono from "@/components/panel/Icono";
@@ -37,7 +36,10 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
 
   const ver = sp.ver ?? "activos";
   const todos = (gruposD ?? []) as Grupo[];
-  const grupos = ver === "todos" ? todos : todos.filter((g) => (ver === "inactivos" ? !g.activo : g.activo));
+  // Los grupos con alumnos primero (de más llenos a más vacíos), así se ve rápido cuáles conviene juntar.
+  const grupos = (ver === "todos" ? todos : todos.filter((g) => (ver === "inactivos" ? !g.activo : g.activo))).sort(
+    (a, b) => b.alumnos_total - a.alumnos_total || a.nome.localeCompare(b.nome),
+  );
   const res = (resD ?? null) as ResumenAcademia | null;
   const activos = todos.filter((g) => g.activo);
   const enGrupos = activos.reduce((t, g) => t + g.alumnos_activos, 0);
@@ -49,6 +51,8 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
   const aqui = conParams(BASE, { ver: sp.ver }, {});
   const editando = sp.editar ? todos.find((g) => g.id === sp.editar) : null;
   const mes = fmtPeriodo(periodoActual(), true);
+  // Para juntar grupos: primero los que ya tienen alumnos, de más llenos a más vacíos.
+  const destinos = activos.map((g) => ({ id: g.id, nome: g.nome, cuenta: g.alumnos_activos })).sort((a, b) => b.cuenta - a.cuenta || a.nome.localeCompare(b.nome));
 
   return (
     <>
@@ -85,14 +89,10 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
           acciones={
             <>
               <BotonImprimir />
-              <form action={crearGruposAcademia.bind(null, aqui)}>
-                <BotonEnviar className="inline-flex h-9 touch-manipulation items-center gap-1.5 rounded-full border border-panel-line px-4 text-[13px] font-medium transition hover:bg-panel-line/40" pendiente="Creando…">
-                  Crear todos los grupos
-                </BotonEnviar>
-              </form>
-              <Link href={conParams(BASE, { ver: sp.ver }, { nuevo: "1" })} scroll={false} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-panel-accent px-4 text-[13px] font-medium text-white shadow-[0_2px_8px_rgba(229,56,59,0.3)] transition hover:bg-panel-accent-hover">
+              <BotonCrearGrupos />
+              <LinkPanel href={conParams(BASE, { ver: sp.ver }, { nuevo: "1" })} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-panel-accent px-4 text-[13px] font-medium text-white shadow-[0_2px_8px_rgba(229,56,59,0.3)] transition hover:bg-panel-accent-hover">
                 <Icono n="mas" className="h-4 w-4" /> Nuevo grupo
-              </Link>
+              </LinkPanel>
             </>
           }
         />
@@ -133,20 +133,17 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
                 <td className={td}>{g.activo ? <Estado tono="ok">Activo</Estado> : <Estado>Inactivo</Estado>}</td>
                 <td className={td}>
                   <div className="flex items-center justify-end gap-1.5">
-                    <Link href={`/panel/academia?grupo=${g.id}`} className={claseAccionGris}>
+                    <MoverGrupo key={`${g.id}-${g.alumnos_total}`} origenId={g.id} cuenta={g.alumnos_total} grupos={destinos} />
+                    <LinkPanel href={`/panel/academia?grupo=${g.id}`} className={claseAccionGris}>
                       <Icono n="alumnos" className="h-3.5 w-3.5" /> Alumnos
-                    </Link>
-                    <Link href={`/panel/academia/financiero?grupo=${g.id}`} className={claseAccionGris}>
+                    </LinkPanel>
+                    <LinkPanel href={`/panel/academia/financiero?grupo=${g.id}`} className={claseAccionGris}>
                       <Icono n="financiero" className="h-3.5 w-3.5" /> Cobros
-                    </Link>
-                    <Link href={conParams(BASE, { ver: sp.ver }, { editar: g.id })} scroll={false} className={claseAccion}>
+                    </LinkPanel>
+                    <LinkPanel href={conParams(BASE, { ver: sp.ver }, { editar: g.id })} className={claseAccion}>
                       <Icono n="editar" className="h-3.5 w-3.5" /> Editar
-                    </Link>
-                    <form action={cambiarActivoGrupo.bind(null, g.id, !g.activo, aqui)}>
-                      <button className={claseAccionGris} title={g.activo ? "Desactivar grupo" : "Activar grupo"} aria-label={g.activo ? "Desactivar grupo" : "Activar grupo"}>
-                        <Icono n="apagar" className="h-3.5 w-3.5" />
-                      </button>
-                    </form>
+                    </LinkPanel>
+                    <BotonActivoGrupo key={`${g.id}-${g.activo}`} id={g.id} activo={g.activo} />
                   </div>
                 </td>
               </tr>

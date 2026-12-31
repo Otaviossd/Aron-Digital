@@ -11,6 +11,7 @@ export type AlumnoForm = {
   email: string | null;
   plan_valor: number;
   dia_vencimento: number;
+  inicio?: string | null;
   activo: boolean;
   notes: string | null;
   turma_id: string | null;
@@ -75,10 +76,14 @@ export function FormAlumno({
         <Campo etiqueta="Cuota mensual (Gs.)">
           <input name="plan_valor" required inputMode="numeric" placeholder="300.000" defaultValue={alumno?.plan_valor} className={claseCampo} />
         </Campo>
-        <Campo etiqueta="Vence el día" ayuda="Del 1 al 28 de cada mes">
-          <input name="dia_vencimento" type="number" min={1} max={28} defaultValue={alumno?.dia_vencimento ?? 10} className={claseCampo} />
+        <Campo etiqueta="Primera clase" ayuda="Paga todos los meses ese mismo día">
+          <input name="inicio" type="date" defaultValue={alumno?.inicio ?? ""} className={claseCampo} />
         </Campo>
       </div>
+
+      <Campo etiqueta="Vence el día" ayuda="Del 1 al 28 de cada mes (normalmente, el mismo día de la primera clase)">
+        <input name="dia_vencimento" type="number" min={1} max={28} defaultValue={alumno?.dia_vencimento ?? 10} className={claseCampo} />
+      </Campo>
 
       <Campo etiqueta="Notas">
         <textarea name="notes" rows={3} defaultValue={alumno?.notes ?? ""} className={`${claseCampo} h-auto py-2.5`} placeholder="Beca, horario especial, lo que haga falta recordar" />

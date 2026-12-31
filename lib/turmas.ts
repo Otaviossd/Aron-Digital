@@ -130,3 +130,15 @@ export const primeraClase = (t: Turma) => {
   const n = INICIO_CLASES.dia + Math.max(0, i);
   return { dia: t.dia, n, texto: `${t.dia} ${n} de ${INICIO_CLASES.mes}` };
 };
+
+// Fecha (AAAA-MM-DD) de la primera clase de una turma: el primer día de la semana de esa turma a partir del
+// inicio de clases (11/01/2027) o de hoy, lo que sea más tarde. Sirve para el vencimiento: el alumno paga
+// todos los meses el mismo día de su primera clase.
+export function fechaPrimeraClase(t: Turma, hoyISO: string): string {
+  const inicio = `${INICIO_CLASES.anio}-01-${String(INICIO_CLASES.dia).padStart(2, "0")}`;
+  const base = hoyISO > inicio ? hoyISO : inicio;
+  const objetivo = (DIAS.findIndex((d) => d.nombre === t.dia) + 1) % 7; // lunes=1 … domingo=0, como getUTCDay
+  const f = new Date(`${base}T12:00:00Z`);
+  for (let i = 0; i < 7 && f.getUTCDay() !== objetivo; i++) f.setUTCDate(f.getUTCDate() + 1);
+  return f.toISOString().slice(0, 10);
+}

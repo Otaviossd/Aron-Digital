@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AccionesInscripcion from "@/components/panel/AccionesInscripcion";
 import ActualizarSolo from "@/components/panel/ActualizarSolo";
+import { EditarPagado } from "@/components/panel/AccionesAcademia";
+import { IconoWhatsapp } from "@/components/panel/Icono";
 import { Estado, Tarjeta, TituloBloque, Vacio } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fmtFechaHora, sesionPanel, waLink } from "@/lib/panel";
+import { fmtFecha, fmtFechaHora, mensajeCobro, sesionPanel, waLink } from "@/lib/panel";
 import { CUPOS_SALON, TURMAS, fmtGs, labelSalon, salonPorOrden, salonesDe } from "@/lib/turmas";
 
 export const metadata = { title: "Inscripciones a la academia" };
@@ -48,13 +50,23 @@ async function Contenido() {
     );
   }
   const filas = (data ?? []) as Ins[];
+  // Links de los comprobantes: todos en un solo pedido (antes era uno por inscripción y la página tardaba).
   const urls = new Map<string, string>();
-  await Promise.all(
-    filas.map(async (p) => {
-      const r = await admin.storage.from("comprobantes").createSignedUrl(p.comprobante_path, 3600);
-      if (r.data?.signedUrl) urls.set(p.id, r.data.signedUrl);
-    }),
-  );
+  const conPath = filas.filter((p) => p.comprobante_path);
+  const alumnoIdsTodos = filas.filter((f) => f.alumno_id).map((f) => f.alumno_id as string);
+  const [firmadas, cobrosR] = await Promise.all([
+    conPath.length ? admin.storage.from("comprobantes").createSignedUrls(conPath.map((p) => p.comprobante_path), 3600) : Promise.resolve({ data: [] }),
+    alumnoIdsTodos.length
+      ? admin.from("academia_cobros").select("id, alumno_id, periodo, valor, pagado_gs, pagado_at, vence_at").in("alumno_id", alumnoIdsTodos).order("periodo")
+      : Promise.resolve({ data: [] }),
+  ]);
+  (firmadas.data ?? []).forEach((r, i) => {
+    if (r?.signedUrl) urls.set(conPath[i].id, r.signedUrl);
+  });
+  // Primer cobro de cada alumno aprobado (el de su primera clase): ahí se ve cuánto pagó y cuánto falta.
+  type Cobro1 = { id: string; alumno_id: string; periodo: string; valor: number; pagado_gs: number; pagado_at: string | null; vence_at: string };
+  const primerCobro = new Map<string, Cobro1>();
+  for (const c of (cobrosR.data ?? []) as Cobro1[]) if (!primerCobro.has(c.alumno_id)) primerCobro.set(c.alumno_id, c);
   const pendientes = filas.filter((p) => p.status === "pending");
   const resto = filas.filter((p) => p.status !== "pending");
 
@@ -67,7 +79,7 @@ async function Contenido() {
     lista.sort((a, b) => a.created_at.localeCompare(b.created_at));
     lista.forEach((f, i) => salonDe.set(f.id, salonPorOrden(i)));
   }
-  const alumnoIds = filas.filter((f) => f.alumno_id).map((f) => f.alumno_id as string);
+  const alumnoIds = alumnoIdsTodos;
   if (alumnoIds.length) {
     const { data: als } = await admin.from("academia_alumnos").select("id, turma_id").in("id", alumnoIds);
     const turmaIds = [...new Set((als ?? []).map((a) => a.turma_id).filter(Boolean))] as string[];
@@ -86,11 +98,16 @@ async function Contenido() {
   const conLugares = TURMAS.filter((t) => (porTurma.get(t.key)?.length ?? 0) > 0);
 
   // Mensaje de WhatsApp con el link del recibo: WhatsApp muestra la imagen del recibo como vista previa.
-  const reciboWa = (p: Ins) =>
-    waLink(
+  const reciboWa = (p: Ins) => {
+    const c = p.alumno_id ? primerCobro.get(p.alumno_id) : undefined;
+    const pagado = c && !c.pagado_at ? Number(c.pagado_gs) : p.total_gs;
+    const falta = p.total_gs - pagado;
+    const lineaPago = falta > 0 ? `Seña recibida: ${fmtGs(pagado)}\nTe queda: ${fmtGs(falta)} (para el ${fmtFecha(c?.vence_at)})` : `Total pagado: ${fmtGs(pagado)}`;
+    return waLink(
       p.phone,
-      `Hola ${p.nombre.trim().split(/\s+/)[0]}! Confirmamos tu pago y tu lugar en La Nueva Ola Academy ✅\n\nTurma: ${p.turma_label}\nTotal pagado: ${fmtGs(p.total_gs)}\n\nAcá está tu recibo:\nhttps://www.lanuevaolaacademy.com/recibo/${p.id}\n\n¡Te esperamos en la academia!`,
+      `Hola ${p.nombre.trim().split(/\s+/)[0]}! Confirmamos tu pago y tu lugar en La Nueva Ola Academy ✅\n\nTurma: ${p.turma_label}\n${lineaPago}\n\nAcá está tu recibo:\nhttps://www.lanuevaolaacademy.com/recibo/${p.id}\n\n¡Te esperamos en la academia!`,
     );
+  };
 
   const fila = (p: Ins) => (
     <Tarjeta key={p.id} className="mb-3 p-4">
@@ -105,6 +122,12 @@ async function Contenido() {
             {etiqueta(p)} · {fmtGs(p.total_gs)}
             {p.matricula_gs === 0 ? " (sin matrícula)" : ` (incluye matrícula ${fmtGs(p.matricula_gs)})`} · <span className="text-panel-faint">{fmtFechaHora(p.created_at)}</span>
           </p>
+          {p.status === "approved" && urls.get(p.id) && !/\.pdf$/i.test(p.comprobante_path) && (
+            <a href={urls.get(p.id)} target="_blank" rel="noreferrer" className="mt-2 block w-fit" title="Ver comprobante">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urls.get(p.id)} alt="Comprobante" loading="lazy" className="h-24 w-auto rounded-md border border-panel-line object-cover" />
+            </a>
+          )}
           {p.status === "pending" && urls.get(p.id) && !/\.pdf$/i.test(p.comprobante_path) && (
             <a href={urls.get(p.id)} target="_blank" rel="noreferrer" className="mt-3 block w-fit">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -128,7 +151,31 @@ async function Contenido() {
         {p.status === "rejected" ? (
           <Estado tono="rojo">Rechazada</Estado>
         ) : (
-          <AccionesInscripcion id={p.id} aprobada={p.status === "approved"} reciboWa={reciboWa(p)} reciboUrl={`/recibo/${p.id}`} />
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            {(() => {
+              const c = p.alumno_id ? primerCobro.get(p.alumno_id) : undefined;
+              if (!c) return null;
+              const pagado = c.pagado_at ? Number(c.valor) : Number(c.pagado_gs);
+              const falta = Number(c.valor) - pagado;
+              const wa = falta > 0 ? waLink(p.phone, mensajeCobro({ nombre: p.nombre, periodo: c.periodo, valor: Number(c.valor), vence_at: c.vence_at, pagado })) : null;
+              return (
+                <>
+                  <EditarPagado key={`${c.id}-${pagado}`} cobroId={c.id} valor={Number(c.valor)} pagado={pagado} />
+                  {falta > 0 && (
+                    <p className="text-[12px] text-panel-muted">
+                      El resto vence el <strong className="font-semibold text-panel-ink">{fmtFecha(c.vence_at)}</strong> (su primera clase)
+                    </p>
+                  )}
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-panel-line-strong px-3 text-[12.5px] font-medium text-panel-ink transition hover:border-panel-faint active:scale-95 sm:h-8">
+                      <IconoWhatsapp className="h-3.5 w-3.5 text-[#1faa53]" /> Cobrar lo que falta
+                    </a>
+                  )}
+                </>
+              );
+            })()}
+            <AccionesInscripcion id={p.id} aprobada={p.status === "approved"} reciboWa={reciboWa(p)} reciboUrl={`/recibo/${p.id}`} total={p.total_gs} />
+          </div>
         )}
       </div>
     </Tarjeta>
@@ -138,7 +185,10 @@ async function Contenido() {
   const aprobadas = filas.filter((f) => f.status === "approved");
   const vendidas = aprobadas.length;
   const libres = Math.max(0, capacidad - vendidas - pendientes.length);
-  const cobrado = aprobadas.reduce((n, f) => n + (f.total_gs ?? 0), 0);
+  const primeros = aprobadas.map((f) => (f.alumno_id ? primerCobro.get(f.alumno_id) : undefined)).filter(Boolean) as Cobro1[];
+  const cobrado = primeros.reduce((n, c) => n + (c.pagado_at ? Number(c.valor) : Number(c.pagado_gs)), 0);
+  const faltaCobrar = primeros.reduce((n, c) => n + (c.pagado_at ? 0 : Number(c.valor) - Number(c.pagado_gs)), 0);
+  const conSena = primeros.filter((c) => !c.pagado_at).length;
   const porNivel = (nivel: string) => {
     const t = TURMAS.filter((x) => x.nivel === nivel);
     const llaves = new Set(t.map((x) => x.key));
@@ -152,7 +202,7 @@ async function Contenido() {
 
   return (
     <>
-      <ActualizarSolo />
+      <ActualizarSolo cadaSegundos={25} />
       <Tarjeta className="mb-8 p-5">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div>
@@ -168,6 +218,12 @@ async function Contenido() {
             </p>
             <p>
               Cobrado: <strong className="text-panel-ink">{fmtGs(cobrado)}</strong>
+              {faltaCobrar > 0 && (
+                <>
+                  {" "}
+                  · Falta cobrar: <strong className="text-panel-warn">{fmtGs(faltaCobrar)}</strong> ({conSena} con seña)
+                </>
+              )}
             </p>
           </div>
         </div>

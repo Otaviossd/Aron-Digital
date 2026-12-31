@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { desmarcarPago, generarCobrosDelMes, marcarPago } from "@/app/panel/acciones";
+import { BotonGenerarCobros, PagoCobro } from "@/components/panel/AccionesAcademia";
 import { BotonImprimir } from "@/components/panel/Cliente";
 import Icono, { IconoWhatsapp } from "@/components/panel/Icono";
 import {
@@ -19,9 +19,7 @@ import {
   TituloBloque,
   Vacio,
   claseAccionGris,
-  claseAccionOk,
   claseCampo,
-  claseContorno,
   td,
 } from "@/components/panel/ui";
 import {
@@ -49,7 +47,6 @@ import {
 export const metadata = { title: "Cobros y finanzas" };
 
 const BASE = "/panel/academia/financiero";
-const METODOS = ["Transferencia", "Alias", "Efectivo", "Tarjeta", "Otro"];
 
 type PorMes = { periodo: string; facturado: number; cobrado: number; pendiente: number; atrasados: number };
 type Financiero = {
@@ -59,7 +56,7 @@ type Financiero = {
   por_metodo: { metodo: string; total: number; cantidad: number }[];
 };
 type AlumnoCobro = { id: string; name: string; phone: string | null; turma_id: string | null };
-type Cobro = { id: string; periodo: string; valor: number; vence_at: string; pagado_at: string | null; pago_metodo: string | null; alumno: AlumnoCobro | AlumnoCobro[] };
+type Cobro = { id: string; periodo: string; valor: number; pagado_gs: number; vence_at: string; pagado_at: string | null; pago_metodo: string | null; alumno: AlumnoCobro | AlumnoCobro[] };
 
 export default function FinancieroPage(props: PageProps<"/panel/academia/financiero">) {
   return (
@@ -77,14 +74,22 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
 
   const hoy = hoyPY();
   const actual = periodoActual();
-  // Por defecto, el mes actual. Los atrasados se miran de todos los meses (la deuda vieja también cuenta).
-  const mes = sp.mes ?? (sp.estado === "atrasado" ? "todos" : actual);
+  const grupoUuid0 = sp.grupo && sp.grupo !== "sin" ? sp.grupo : undefined;
+  const finP = supabase.rpc("admin_academia_financeiro", grupoUuid0 ? { p_turma_id: grupoUuid0 } : {});
+  // Por defecto, el mes actual; si este mes no tiene cobros (las clases todavía no empezaron), el próximo que tenga.
+  // Los atrasados y las señas se miran de todos los meses (la deuda vieja también cuenta).
+  let mes = sp.mes ?? (sp.estado === "atrasado" || sp.estado === "sena" ? "todos" : actual);
+  if (!sp.mes && mes === actual) {
+    const { data: f0 } = await finP;
+    const periodos = ((f0 as Financiero | null)?.por_mes ?? []).map((m) => m.periodo);
+    if (!periodos.includes(actual)) mes = periodos.filter((p) => p > actual).sort()[0] ?? actual;
+  }
   const q = limpiarBusqueda(sp.q);
   const grupoUuid = sp.grupo && sp.grupo !== "sin" ? sp.grupo : undefined;
 
   let consulta = supabase
     .from("academia_cobros")
-    .select("id, periodo, valor, vence_at, pagado_at, pago_metodo, alumno:academia_alumnos!inner(id, name, phone, turma_id)")
+    .select("id, periodo, valor, pagado_gs, vence_at, pagado_at, pago_metodo, alumno:academia_alumnos!inner(id, name, phone, turma_id)")
     .order("vence_at", { ascending: sp.estado !== "pagado" })
     .limit(800);
   if (mes !== "todos") consulta = consulta.eq("periodo", mes);
@@ -92,13 +97,14 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
   if (sp.estado === "pendiente") consulta = consulta.is("pagado_at", null).gte("vence_at", hoy);
   if (sp.estado === "atrasado") consulta = consulta.is("pagado_at", null).lt("vence_at", hoy);
   if (sp.estado === "sin-pagar") consulta = consulta.is("pagado_at", null);
+  if (sp.estado === "sena") consulta = consulta.is("pagado_at", null).gt("pagado_gs", 0);
   if (sp.grupo === "sin") consulta = consulta.is("alumno.turma_id", null);
   else if (grupoUuid) consulta = consulta.eq("alumno.turma_id", grupoUuid);
   if (q) consulta = consulta.ilike("alumno.name", `%${q}%`);
 
   const [{ data: cobrosD, error }, { data: finD }, { data: resD }, { data: gruposD }] = await Promise.all([
     consulta,
-    supabase.rpc("admin_academia_financeiro", grupoUuid ? { p_turma_id: grupoUuid } : {}),
+    finP,
     supabase.rpc("admin_academia_resumen", grupoUuid ? { p_turma_id: grupoUuid } : {}),
     supabase.rpc("admin_academia_turmas"),
   ]);
@@ -125,10 +131,9 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
 
   const actuales: Params = { mes: sp.mes, grupo: sp.grupo, estado: sp.estado, q: sp.q };
   const hayFiltros = Boolean(sp.mes || sp.grupo || sp.estado || sp.q);
-  const aqui = conParams(BASE, actuales, {});
 
   const sumaLista = cobros.reduce((t, c) => t + Number(c.valor), 0);
-  const sumaCobrada = cobros.filter((c) => c.pagado_at).reduce((t, c) => t + Number(c.valor), 0);
+  const sumaCobrada = cobros.reduce((t, c) => t + Number(c.pagado_gs ?? 0), 0);
   const maxMes = Math.max(1, ...fin.por_mes.map((m) => Number(m.facturado)));
   const totalMetodos = fin.por_metodo.reduce((t, m) => t + Number(m.total), 0);
 
@@ -149,7 +154,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
         ]}
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi
           icono="check"
           tono="ok"
@@ -167,6 +172,14 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
           nota={`${res?.atrasados_total ?? 0} cobros vencidos sin pagar (todos los meses)`}
           href={conParams(BASE, { grupo: sp.grupo }, { estado: "atrasado", mes: "todos" })}
         />
+        <Kpi
+          icono="reloj"
+          tono={res?.con_saldo ? "aviso" : "neutro"}
+          etiqueta="Pagaron solo seña"
+          valor={res?.con_saldo ?? 0}
+          nota={res?.con_saldo ? `Falta cobrarles ${fmtGs(res.saldo_total)}` : "Nadie debe resto"}
+          href={conParams(BASE, { grupo: sp.grupo }, { estado: "sena", mes: "todos" })}
+        />
         <Kpi icono="tendencia" etiqueta="Cobrado histórico" valor={fmtGs(fin.totales.cobrado_total)} nota={`Facturado en total: ${fmtGs(fin.totales.facturado_total)}`} />
       </div>
 
@@ -178,11 +191,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
           rol={`${ETIQUETA_ROL[s.rol]} (podés registrar pagos)`}
           acciones={
             <>
-              <form action={generarCobrosDelMes.bind(null, aqui)}>
-                <button className={claseContorno} title="Crea el cobro de este mes para cada alumno activo que todavía no lo tiene">
-                  <Icono n="mas" className="h-4 w-4" /> Generar cobros de {fmtPeriodo(actual, true)}
-                </button>
-              </form>
+              <BotonGenerarCobros etiqueta={`Generar cobros de ${fmtPeriodo(actual, true)}`} />
               <BotonImprimir />
               <LinkBoton href={conParams("/panel/exportar", { ...actuales, mes, tipo: "cobros" }, {})} icono="descargar" tipo="primario" externo>
                 Exportar CSV
@@ -220,7 +229,8 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
             <select name="estado" defaultValue={sp.estado ?? ""} className={claseCampo}>
               <option value="">Todos</option>
               <option value="pagado">Pagados</option>
-              <option value="sin-pagar">Sin pagar</option>
+              <option value="sin-pagar">Sin pagar (todo lo que falta)</option>
+              <option value="sena">Pagaron solo seña</option>
               <option value="pendiente">Pendientes (no vencidos)</option>
               <option value="atrasado">Atrasados</option>
             </select>
@@ -228,9 +238,9 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
         </Filtros>
 
         <TablaPanel
-          titulo={sp.estado === "atrasado" ? "Cobros atrasados" : sp.estado === "pagado" ? "Pagos recibidos" : "Cobros"}
+          titulo={sp.estado === "atrasado" ? "Cobros atrasados" : sp.estado === "pagado" ? "Pagos recibidos" : sp.estado === "sena" ? "Pagaron solo seña" : "Cobros"}
           cuenta={cobros.length}
-          cabeceras={["Alumno", "Grupo", "Mes", { t: "Valor", derecha: true }, "Vence", "Estado", "Pago", { t: "Acciones", derecha: true }]}
+          cabeceras={["Alumno", "Grupo", "Mes", { t: "Valor", derecha: true }, "Vence", "Estado", "Último pago", { t: "Registrar pago", derecha: true }]}
           vacio={
             cobros.length === 0 ? (
               <Vacio icono="financiero">
@@ -254,7 +264,9 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
             const a = uno(c.alumno);
             const atrasado = !c.pagado_at && c.vence_at < hoy;
             const dias = diasHasta(c.vence_at);
-            const wa = a && !c.pagado_at ? waLink(a.phone, mensajeCobro({ nombre: a.name, periodo: c.periodo, valor: Number(c.valor), vence_at: c.vence_at })) : null;
+            const pagado = Number(c.pagado_gs ?? 0);
+            const falta = c.pagado_at ? 0 : Number(c.valor) - pagado;
+            const wa = a && !c.pagado_at ? waLink(a.phone, mensajeCobro({ nombre: a.name, periodo: c.periodo, valor: Number(c.valor), vence_at: c.vence_at, pagado })) : null;
             return (
               <tr key={c.id}>
                 <td className={td}>
@@ -263,7 +275,10 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
                 </td>
                 <td className={`${td} whitespace-nowrap text-panel-muted`}>{a?.turma_id ? (nombreGrupo.get(a.turma_id) ?? "—") : "Sin grupo"}</td>
                 <td className={`${td} whitespace-nowrap text-panel-muted`}>{fmtPeriodo(c.periodo, true)}</td>
-                <td className={`${td} whitespace-nowrap text-right font-semibold tabular-nums`}>{fmtGs(c.valor)}</td>
+                <td className={`${td} whitespace-nowrap text-right tabular-nums`}>
+                  <p className="font-semibold">{fmtGs(c.valor)}</p>
+                  {falta > 0 && pagado > 0 && <p className="text-[12px] font-medium text-panel-warn">Falta {fmtGs(falta)}</p>}
+                </td>
                 <td className={`${td} whitespace-nowrap`}>
                   <p>{fmtFecha(c.vence_at)}</p>
                   {!c.pagado_at && (
@@ -272,11 +287,21 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
                     </p>
                   )}
                 </td>
-                <td className={td}>{c.pagado_at ? <Estado tono="ok">Pagado</Estado> : atrasado ? <Estado tono="rojo">Atrasado</Estado> : <Estado tono="aviso">Pendiente</Estado>}</td>
-                <td className={`${td} whitespace-nowrap text-panel-muted`}>
+                <td className={td}>
                   {c.pagado_at ? (
+                    <Estado tono="ok">Pagado</Estado>
+                  ) : pagado > 0 ? (
+                    <Estado tono={atrasado ? "rojo" : "aviso"}>Seña {fmtGs(pagado)}</Estado>
+                  ) : atrasado ? (
+                    <Estado tono="rojo">Atrasado</Estado>
+                  ) : (
+                    <Estado tono="aviso">Pendiente</Estado>
+                  )}
+                </td>
+                <td className={`${td} whitespace-nowrap text-panel-muted`}>
+                  {c.pagado_at || pagado > 0 ? (
                     <>
-                      <p>{fmtFechaHora(c.pagado_at)}</p>
+                      <p>{c.pagado_at ? fmtFechaHora(c.pagado_at) : "Seña"}</p>
                       <p className="text-[12px] text-panel-faint">{c.pago_metodo || "Sin método"}</p>
                     </>
                   ) : (
@@ -285,29 +310,12 @@ async function Contenido({ searchParams }: { searchParams: Promise<Record<string
                 </td>
                 <td className={td}>
                   <div className="flex items-center justify-end gap-1.5">
-                    {c.pagado_at ? (
-                      <form action={desmarcarPago.bind(null, c.id, aqui)}>
-                        <button className={claseAccionGris}>Desmarcar</button>
-                      </form>
-                    ) : (
-                      <>
-                        {wa && (
-                          <a href={wa} target="_blank" rel="noreferrer" className={claseAccionGris} title="Mandar recordatorio por WhatsApp">
-                            <IconoWhatsapp className="h-3.5 w-3.5 text-[#1faa53]" /> Recordar
-                          </a>
-                        )}
-                        <form action={marcarPago.bind(null, c.id, aqui)} className="flex items-center gap-1">
-                          <select name="metodo" defaultValue="Transferencia" aria-label="Método de pago" className="h-7 rounded-full border border-panel-line-strong bg-panel-card px-2 text-[12px] text-panel-ink outline-none focus:border-panel-accent">
-                            {METODOS.map((m) => (
-                              <option key={m}>{m}</option>
-                            ))}
-                          </select>
-                          <button className={claseAccionOk}>
-                            <Icono n="check" className="h-3.5 w-3.5" /> Pagó
-                          </button>
-                        </form>
-                      </>
+                    {wa && (
+                      <a href={wa} target="_blank" rel="noreferrer" className={claseAccionGris} title="Mandar el cobro por WhatsApp (incluye lo que falta si pagó seña)">
+                        <IconoWhatsapp className="h-3.5 w-3.5 text-[#1faa53]" /> Cobrar
+                      </a>
                     )}
+                    <PagoCobro key={`${c.id}-${pagado}-${c.pagado_at ?? ""}`} cobroId={c.id} valor={Number(c.valor)} pagado={c.pagado_at ? Number(c.valor) : pagado} compacto />
                   </div>
                 </td>
               </tr>

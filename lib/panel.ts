@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { ACADEMIA_ALIAS_PAGO, BRAND, EVENTO, SABADO, WHATSAPP_EVENTO_GRUPO1_URL, WHATSAPP_EVENTO_SABADO_URL, WHATSAPP_EVENTO_URL } from "@/lib/config";
+import { ACADEMIA_ALIAS_PAGO, ACADEMIA_INSCRIPCION_PAGO, BRAND, EVENTO, SABADO, WHATSAPP_EVENTO_GRUPO1_URL, WHATSAPP_EVENTO_SABADO_URL, WHATSAPP_EVENTO_URL } from "@/lib/config";
 
 // Utilidades del panel de la Academia (/panel). Todo en hora de Paraguay.
 
@@ -34,9 +34,14 @@ export function waLink(phone: string | null | undefined, texto?: string) {
   return `https://wa.me/${digitos}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;
 }
 
-export function mensajeCobro(c: { nombre: string; periodo: string; valor: number; vence_at: string }) {
+export function mensajeCobro(c: { nombre: string; periodo: string; valor: number; vence_at: string; pagado?: number }) {
   const vencido = c.vence_at < hoyPY();
-  const alias = ACADEMIA_ALIAS_PAGO ? ` al alias ${ACADEMIA_ALIAS_PAGO}` : "";
+  const alias = ` al alias ${ACADEMIA_ALIAS_PAGO || `${ACADEMIA_INSCRIPCION_PAGO.alias} (${ACADEMIA_INSCRIPCION_PAGO.titular})`}`;
+  const pagado = Number(c.pagado ?? 0);
+  if (pagado > 0) {
+    const falta = Math.max(0, c.valor - pagado);
+    return `Hola ${primerNombre(c.nombre)}! Te escribimos de ${BRAND}. Recibimos tu seña de ${fmtGs(pagado)} para ${fmtPeriodo(c.periodo).toLowerCase()}, ¡gracias! Te queda por pagar ${fmtGs(falta)}, que ${vencido ? "venció" : "vence"} el ${fmtFecha(c.vence_at)}. Podés pagar por transferencia${alias} y mandarnos el comprobante por acá.`;
+  }
   return `Hola ${primerNombre(c.nombre)}! Te escribimos de ${BRAND}. La cuota de ${fmtPeriodo(c.periodo).toLowerCase()} (${fmtGs(c.valor)}) ${vencido ? "venció" : "vence"} el ${fmtFecha(c.vence_at)}. Podés pagar por transferencia${alias} y mandarnos el comprobante por acá. ¡Gracias!`;
 }
 
@@ -96,6 +101,8 @@ export type ResumenAcademia = {
   atrasados: number;
   atrasados_total: number;
   deuda_total: number;
+  con_saldo?: number;
+  saldo_total?: number;
   cobros_generados: number;
   nuevos_30d: number;
   de_clase_gratis: number;

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LinkPanel } from "./Navegacion";
 import { usePathname } from "next/navigation";
 import Icono from "./Icono";
 import { FechaHora } from "./Cliente";
@@ -39,7 +39,7 @@ export default function PanelTopbar({ atrasados, sinGrupo }: { atrasados: number
 
 function Aviso({ href, icono, cuenta, etiqueta }: { href: string; icono: "campana" | "mensaje"; cuenta: number; etiqueta: string }) {
   return (
-    <Link
+    <LinkPanel
       href={href}
       title={`${cuenta} ${etiqueta}`}
       aria-label={`${cuenta} ${etiqueta}`}
@@ -51,6 +51,6 @@ function Aviso({ href, icono, cuenta, etiqueta }: { href: string; icono: "campan
           {cuenta > 99 ? "99+" : cuenta}
         </span>
       )}
-    </Link>
+    </LinkPanel>
   );
 }

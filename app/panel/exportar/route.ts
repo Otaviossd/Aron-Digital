@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
   if (tipo === "cobros") {
     let c = supabase
       .from("academia_cobros")
-      .select("periodo, valor, vence_at, pagado_at, pago_metodo, alumno:academia_alumnos!inner(name, phone, email, turma_id)")
+      .select("periodo, valor, pagado_gs, vence_at, pagado_at, pago_metodo, alumno:academia_alumnos!inner(name, phone, email, turma_id)")
       .order("vence_at")
       .limit(10000);
     const mes = p.get("mes");
@@ -69,6 +69,7 @@ export async function GET(request: NextRequest) {
     if (estado === "pendiente") c = c.is("pagado_at", null).gte("vence_at", hoy);
     if (estado === "atrasado") c = c.is("pagado_at", null).lt("vence_at", hoy);
     if (estado === "sin-pagar") c = c.is("pagado_at", null);
+    if (estado === "sena") c = c.is("pagado_at", null).gt("pagado_gs", 0);
     if (grupo === "sin") c = c.is("alumno.turma_id", null);
     else if (grupo) c = c.eq("alumno.turma_id", grupo);
     if (q) c = c.ilike("alumno.name", `%${q}%`);
@@ -76,11 +77,12 @@ export async function GET(request: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return csv(
       "cobros",
-      ["Alumno", "WhatsApp", "Email", "Grupo", "Mes", "Valor (Gs.)", "Vence", "Estado", "Pagado el", "Método"],
+      ["Alumno", "WhatsApp", "Email", "Grupo", "Mes", "Valor (Gs.)", "Pagó (Gs.)", "Falta (Gs.)", "Vence", "Estado", "Pagado el", "Método"],
       (data ?? []).map((r) => {
         const a = uno(r.alumno as unknown as { name: string; phone: string | null; email: string | null; turma_id: string | null } | null);
-        const est = r.pagado_at ? "Pagado" : r.vence_at < hoy ? "Atrasado" : "Pendiente";
-        return [a?.name, a?.phone, a?.email, a?.turma_id ? nombreGrupo.get(a.turma_id) : "", r.periodo, r.valor, r.vence_at, est, r.pagado_at ? String(r.pagado_at).slice(0, 10) : "", r.pago_metodo];
+        const pag = Number(r.pagado_gs ?? 0);
+        const est = r.pagado_at ? "Pagado" : pag > 0 ? "Seña" : r.vence_at < hoy ? "Atrasado" : "Pendiente";
+        return [a?.name, a?.phone, a?.email, a?.turma_id ? nombreGrupo.get(a.turma_id) : "", r.periodo, r.valor, pag, Number(r.valor) - pag, r.vence_at, est, r.pagado_at ? String(r.pagado_at).slice(0, 10) : "", r.pago_metodo];
       }),
     );
   }

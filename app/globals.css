@@ -320,3 +320,11 @@ button, a, summary { -webkit-tap-highlight-color: transparent; }
   background-clip: text;
   color: transparent;
 }
+
+/* Barra de carga del panel */
+@keyframes panel-barra {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.panel-barra { animation: panel-barra 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .panel-barra { animation-duration: 2.4s; } }

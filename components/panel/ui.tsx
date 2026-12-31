@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Icono, { type NombreIcono } from "./Icono";
+import { FormFiltros, LinkPanel, OcultarAlCerrar } from "./Navegacion";
 
 // Piezas del panel (/panel): tarjetas blancas sobre fondo gris claro, chips, filtros, tablas
 // densas y botones con acento rojo. Paleta en app/globals.css (--panel-*).
@@ -83,9 +84,9 @@ export function Kpi({
   );
   const clase = "block rounded-2xl border border-panel-line bg-panel-card p-4 shadow-[0_1px_2px_rgba(16,16,20,0.04)]";
   return href ? (
-    <Link href={href} className={cx(clase, "transition hover:border-panel-line-strong hover:shadow-[0_2px_8px_rgba(16,16,20,0.06)]")}>
+    <LinkPanel href={href} className={cx(clase, "transition hover:border-panel-line-strong hover:shadow-[0_2px_8px_rgba(16,16,20,0.06)] active:scale-[0.99] data-[cargando]:border-panel-accent")}>
       {cuerpo}
-    </Link>
+    </LinkPanel>
   ) : (
     <div className={clase}>{cuerpo}</div>
   );
@@ -108,13 +109,11 @@ export function Chips({ items, className }: { items: Chip[]; className?: string 
   return (
     <div className={cx("flex flex-wrap items-center gap-1.5 print:hidden", className)}>
       {items.map((c) => (
-        <Link
+        <LinkPanel
           key={c.href + c.label}
           href={c.href}
-          prefetch={false}
-          scroll={false}
           className={cx(
-            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition",
+            "inline-flex h-8 touch-manipulation select-none items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition active:scale-95 data-[cargando]:border-panel-accent data-[cargando]:bg-panel-accent-soft data-[cargando]:text-panel-accent",
             c.activo
               ? "border-panel-accent bg-panel-accent text-white shadow-[0_1px_4px_rgba(229,56,59,0.35)]"
               : "border-panel-line-strong bg-panel-card text-panel-ink hover:border-panel-faint",
@@ -126,7 +125,7 @@ export function Chips({ items, className }: { items: Chip[]; className?: string 
           {c.cuenta !== undefined && (
             <span className={cx("rounded-full px-1.5 text-[11px] tabular-nums", c.activo ? "bg-white/20" : "bg-panel-surface text-panel-muted")}>{c.cuenta}</span>
           )}
-        </Link>
+        </LinkPanel>
       ))}
     </div>
   );
@@ -135,23 +134,24 @@ export function Chips({ items, className }: { items: Chip[]; className?: string 
 // Bloque de filtros (form GET): los valores quedan en la URL, así se pueden compartir y exportar.
 export function Filtros({ children, limpiarHref, hayFiltros, ocultos }: { children: ReactNode; limpiarHref: string; hayFiltros: boolean; ocultos?: Record<string, string | undefined> }) {
   return (
-    <form method="get" className="border-b border-panel-line px-5 py-5 sm:px-6 print:hidden">
+    <FormFiltros className="border-b border-panel-line px-5 py-5 sm:px-6 print:hidden">
       <p className="mb-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-panel-faint">
         <Icono n="filtro" className="h-3.5 w-3.5" /> Filtros
       </p>
       {ocultos && Object.entries(ocultos).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-panel-ink px-4 text-[13px] font-medium text-white transition hover:bg-black">
+        <button className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-panel-ink px-4 text-[13px] font-medium text-white transition hover:bg-black active:scale-95">
           <Icono n="filtro" className="h-3.5 w-3.5" /> Aplicar filtros
         </button>
         {hayFiltros && (
-          <Link href={limpiarHref} className="inline-flex h-9 items-center rounded-lg px-3 text-[13px] font-medium text-panel-muted transition hover:bg-panel-surface hover:text-panel-ink">
+          <LinkPanel href={limpiarHref} className="inline-flex h-9 items-center rounded-lg px-3 text-[13px] font-medium text-panel-muted transition hover:bg-panel-surface hover:text-panel-ink">
             Limpiar
-          </Link>
+          </LinkPanel>
         )}
+        <span className="text-[11.5px] text-panel-faint">Se aplican solos al elegir.</span>
       </div>
-    </form>
+    </FormFiltros>
   );
 }
 
@@ -251,9 +251,9 @@ export function LinkBoton({ href, icono, children, tipo = "contorno", externo }:
       {contenido}
     </a>
   ) : (
-    <Link href={href} className={clase}>
+    <LinkPanel href={href} className={clase}>
       {contenido}
-    </Link>
+    </LinkPanel>
   );
 }
 
@@ -296,17 +296,20 @@ export function LinkVer({ href, children }: { href: string; children: ReactNode 
 // así funciona sin JavaScript y el botón "atrás" del navegador también lo cierra.
 export function Cajon({ titulo, sub, cerrarHref, children, error }: { titulo: string; sub?: string; cerrarHref: string; children: ReactNode; error?: string }) {
   return (
+    <OcultarAlCerrar cerrarHref={cerrarHref}>
     <div className="fixed inset-0 z-[60] print:hidden" role="dialog" aria-modal="true" aria-label={titulo}>
-      <Link href={cerrarHref} scroll={false} aria-label="Cerrar" className="absolute inset-0 bg-black/35 backdrop-blur-[1px]" />
+      <LinkPanel href={cerrarHref} aria-label="Cerrar" className="absolute inset-0 bg-black/35 backdrop-blur-[1px]">
+        <span className="sr-only">Cerrar</span>
+      </LinkPanel>
       <div className="absolute inset-y-0 right-0 flex w-full max-w-[480px] flex-col bg-panel-card shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-panel-line px-6 py-5">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-panel-ink">{titulo}</h2>
             {sub && <p className="mt-1 text-[13px] text-panel-faint">{sub}</p>}
           </div>
-          <Link href={cerrarHref} scroll={false} aria-label="Cerrar" className="flex h-8 w-8 items-center justify-center rounded-full text-panel-muted transition hover:bg-panel-surface hover:text-panel-ink">
+          <LinkPanel href={cerrarHref} aria-label="Cerrar" className="flex h-8 w-8 items-center justify-center rounded-full text-panel-muted transition hover:bg-panel-surface hover:text-panel-ink">
             <Icono n="cerrar" className="h-4 w-4" />
-          </Link>
+          </LinkPanel>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {error && (
@@ -318,6 +321,7 @@ export function Cajon({ titulo, sub, cerrarHref, children, error }: { titulo: st
         </div>
       </div>
     </div>
+    </OcultarAlCerrar>
   );
 }
 
