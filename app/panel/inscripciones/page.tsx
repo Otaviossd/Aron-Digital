@@ -277,17 +277,6 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
         </div>
       </Tarjeta>
 
-      <FormFiltros className="mb-5 flex gap-2">
-        {ver !== "todas" && <input type="hidden" name="ver" value={ver} />}
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Buscar alumno por nombre, email o teléfono"
-          autoComplete="off"
-          className="h-11 w-full rounded-xl border border-panel-line-strong bg-panel-card px-4 text-[14px] text-panel-ink outline-none placeholder:text-panel-faint focus:border-panel-accent"
-        />
-      </FormFiltros>
       <TituloBloque>Por aprobar ({pendientesV.length})</TituloBloque>
       {pendientesV.length ? pendientesV.map(fila) : <Vacio icono="alerta">{q ? "Ningún pendiente coincide con la búsqueda." : "No hay inscripciones pendientes."}</Vacio>}
 
@@ -327,6 +316,17 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
       {resto.length > 0 && (
         <div className="mt-8">
           <TituloBloque>Ya revisadas</TituloBloque>
+      <FormFiltros className="mb-3 flex gap-2">
+        {ver !== "todas" && <input type="hidden" name="ver" value={ver} />}
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Buscar alumno por nombre, email o teléfono"
+          autoComplete="off"
+          className="h-11 w-full rounded-xl border border-panel-line-strong bg-panel-card px-4 text-[14px] text-panel-ink outline-none placeholder:text-panel-faint focus:border-panel-accent"
+        />
+      </FormFiltros>
           <div className="mb-4">
             <Chips
               items={[
