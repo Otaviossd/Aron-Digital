@@ -4,9 +4,10 @@ import AccionesInscripcion from "@/components/panel/AccionesInscripcion";
 import ActualizarSolo from "@/components/panel/ActualizarSolo";
 import { BotonBorrarRechazada, BotonRevisar, EditarPagado } from "@/components/panel/AccionesAcademia";
 import { IconoWhatsapp } from "@/components/panel/Icono";
+import { FormFiltros } from "@/components/panel/Navegacion";
 import { Chips, Estado, Tarjeta, TituloBloque, Vacio } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fmtFecha, fmtFechaHora, mensajeCobro, sesionPanel, waLink } from "@/lib/panel";
+import { fmtFecha, fmtFechaHora, limpiarBusqueda, mensajeCobro, sesionPanel, waLink } from "@/lib/panel";
 import { CUPOS_SALON, TURMAS, fmtGs, labelSalon, salonPorOrden, salonesDe } from "@/lib/turmas";
 
 export const metadata = { title: "Inscripciones a la academia" };
@@ -28,7 +29,7 @@ type Ins = {
   revisar?: boolean;
 };
 
-export default function InscripcionesPage(props: { searchParams: Promise<{ ver?: string }> }) {
+export default function InscripcionesPage(props: { searchParams: Promise<{ ver?: string; q?: string }> }) {
   return (
     <Suspense fallback={<div className="h-96" />}>
       <Contenido searchParams={props.searchParams} />
@@ -36,8 +37,9 @@ export default function InscripcionesPage(props: { searchParams: Promise<{ ver?:
   );
 }
 
-async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
-  const { ver = "todas" } = await searchParams;
+async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: string; q?: string }> }) {
+  const { ver = "todas", q: qRaw = "" } = await searchParams;
+  const q = limpiarBusqueda(qRaw);
   const s = await sesionPanel();
   if (!s) redirect("/equipo");
   const admin = createAdminClient();
@@ -71,6 +73,20 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
   for (const c of (cobrosR.data ?? []) as Cobro1[]) if (!primerCobro.has(c.alumno_id)) primerCobro.set(c.alumno_id, c);
   const pendientes = filas.filter((p) => p.status === "pending");
   const resto = filas.filter((p) => p.status !== "pending");
+  // Búsqueda por nombre, email o teléfono (ignora tildes, mayúsculas y el formato del número).
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const nq = norm(q);
+  const dq = q.replace(/\D/g, "");
+  const coincide = (p: Ins) => !nq || norm(`${p.nombre} ${p.email}`).includes(nq) || (dq.length >= 3 && (p.phone ?? "").replace(/\D/g, "").includes(dq));
+  const pendientesV = pendientes.filter(coincide);
+  const restoV = resto.filter(coincide);
+  const qs = (v?: string) => {
+    const u = new URLSearchParams();
+    if (v) u.set("ver", v);
+    if (q) u.set("q", q);
+    const t = u.toString();
+    return `/panel/inscripciones${t ? `?${t}` : ""}`;
+  };
 
   // Salón de cada inscripción: por orden de llegada, 10 al Salón 1 y 10 al Salón 2 (turnos de 20).
   // Si ya está aprobada, se usa el salón real donde quedó el alumno.
@@ -261,8 +277,19 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
         </div>
       </Tarjeta>
 
-      <TituloBloque>Por aprobar ({pendientes.length})</TituloBloque>
-      {pendientes.length ? pendientes.map(fila) : <Vacio icono="alerta">No hay inscripciones pendientes.</Vacio>}
+      <FormFiltros className="mb-5 flex gap-2">
+        {ver !== "todas" && <input type="hidden" name="ver" value={ver} />}
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Buscar alumno por nombre, email o teléfono"
+          autoComplete="off"
+          className="h-11 w-full rounded-xl border border-panel-line-strong bg-panel-card px-4 text-[14px] text-panel-ink outline-none placeholder:text-panel-faint focus:border-panel-accent"
+        />
+      </FormFiltros>
+      <TituloBloque>Por aprobar ({pendientesV.length})</TituloBloque>
+      {pendientesV.length ? pendientesV.map(fila) : <Vacio icono="alerta">{q ? "Ningún pendiente coincide con la búsqueda." : "No hay inscripciones pendientes."}</Vacio>}
 
       <div className="mt-8">
         <TituloBloque>Lugares ocupados por turma</TituloBloque>
@@ -303,18 +330,18 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
           <div className="mb-4">
             <Chips
               items={[
-                { label: "Todas", href: "/panel/inscripciones", activo: ver === "todas", cuenta: resto.length },
-                { label: "Pagaron todo", href: "/panel/inscripciones?ver=completas", activo: ver === "completas", cuenta: resto.filter((p) => estadoPago(p) === "completa").length },
-                { label: "Pagaron seña", href: "/panel/inscripciones?ver=sena", activo: ver === "sena", cuenta: resto.filter((p) => estadoPago(p) === "sena").length },
+                { label: "Todas", href: qs(), activo: ver === "todas", cuenta: restoV.length },
+                { label: "Pagaron todo", href: qs("completas"), activo: ver === "completas", cuenta: restoV.filter((p) => estadoPago(p) === "completa").length },
+                { label: "Pagaron seña", href: qs("sena"), activo: ver === "sena", cuenta: restoV.filter((p) => estadoPago(p) === "sena").length },
                 ...(resto.some((p) => p.revisar) || ver === "revisar"
-                  ? [{ label: "A revisar", href: "/panel/inscripciones?ver=revisar", activo: ver === "revisar", cuenta: resto.filter((p) => p.revisar).length }]
+                  ? [{ label: "A revisar", href: qs("revisar"), activo: ver === "revisar", cuenta: restoV.filter((p) => p.revisar).length }]
                   : []),
-                { label: "Rechazadas", href: "/panel/inscripciones?ver=rechazadas", activo: ver === "rechazadas", cuenta: resto.filter((p) => p.status === "rejected").length },
+                { label: "Rechazadas", href: qs("rechazadas"), activo: ver === "rechazadas", cuenta: restoV.filter((p) => p.status === "rejected").length },
               ]}
             />
           </div>
           {(() => {
-            const lista = resto.filter((p) =>
+            const lista = restoV.filter((p) =>
               ver === "completas" ? estadoPago(p) === "completa" : ver === "sena" ? estadoPago(p) === "sena" : ver === "revisar" ? p.revisar : ver === "rechazadas" ? p.status === "rejected" : true,
             );
             return lista.length ? lista.map(fila) : <Vacio>No hay inscripciones en este filtro.</Vacio>;
