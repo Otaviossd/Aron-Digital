@@ -211,3 +211,6 @@ returns jsonb language sql stable security definer set search_path to 'public' a
     group by tu.id
   ) t
 $function$;
+
+-- Marca para revisar a mano (foto que no se entiende, confirmar si pagó todo o solo seña).
+alter table public.inscripciones_academia add column if not exists revisar boolean not null default false;

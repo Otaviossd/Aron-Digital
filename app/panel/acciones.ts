@@ -465,3 +465,12 @@ export async function crearGruposRapido(): Promise<Resultado> {
   refrescar();
   return { ok: true, mensaje: `Se crearon ${nuevos.length} grupos.` };
 }
+
+// Marca o desmarca una inscripción "para revisar" (comprobante dudoso: hay que confirmar con el alumno cuánto pagó).
+export async function marcarRevisarInscripcion(id: string, revisar: boolean): Promise<Resultado> {
+  await exigirEquipo();
+  const { error } = await createAdminClient().from("inscripciones_academia").update({ revisar }).eq("id", id);
+  if (error) return { ok: false, mensaje: error.message };
+  refrescar();
+  return { ok: true, mensaje: revisar ? "Marcada para revisar." : "Listo, ya está revisada." };
+}

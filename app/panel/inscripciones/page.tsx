@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AccionesInscripcion from "@/components/panel/AccionesInscripcion";
 import ActualizarSolo from "@/components/panel/ActualizarSolo";
-import { EditarPagado } from "@/components/panel/AccionesAcademia";
+import { BotonRevisar, EditarPagado } from "@/components/panel/AccionesAcademia";
 import { IconoWhatsapp } from "@/components/panel/Icono";
-import { Estado, Tarjeta, TituloBloque, Vacio } from "@/components/panel/ui";
+import { Chips, Estado, Tarjeta, TituloBloque, Vacio } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fmtFecha, fmtFechaHora, mensajeCobro, sesionPanel, waLink } from "@/lib/panel";
 import { CUPOS_SALON, TURMAS, fmtGs, labelSalon, salonPorOrden, salonesDe } from "@/lib/turmas";
@@ -25,17 +25,19 @@ type Ins = {
   comprobante_path: string;
   status: string;
   alumno_id: string | null;
+  revisar?: boolean;
 };
 
-export default function InscripcionesPage() {
+export default function InscripcionesPage(props: { searchParams: Promise<{ ver?: string }> }) {
   return (
     <Suspense fallback={<div className="h-96" />}>
-      <Contenido />
+      <Contenido searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Contenido() {
+async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+  const { ver = "todas" } = await searchParams;
   const s = await sesionPanel();
   if (!s) redirect("/equipo");
   const admin = createAdminClient();
@@ -109,11 +111,22 @@ async function Contenido() {
     );
   };
 
+  // Completa / seña según el primer cobro del alumno.
+  const estadoPago = (p: Ins): "completa" | "sena" | null => {
+    if (p.status !== "approved") return null;
+    const c = p.alumno_id ? primerCobro.get(p.alumno_id) : undefined;
+    if (!c) return "completa";
+    return c.pagado_at ? "completa" : "sena";
+  };
+
   const fila = (p: Ins) => (
     <Tarjeta key={p.id} className="mb-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">{p.nombre}</p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            {p.nombre}
+            {p.revisar && <span className="rounded-full bg-panel-accent-soft px-2 py-0.5 text-[11.5px] font-semibold text-panel-accent">A revisar</span>}
+          </p>
           <p className="text-[13px] text-panel-muted">
             {p.email}
             {p.phone ? ` · ${p.phone}` : ""}
@@ -174,6 +187,7 @@ async function Contenido() {
                 </>
               );
             })()}
+            {p.status === "approved" && <BotonRevisar key={`${p.id}-${!!p.revisar}`} id={p.id} revisar={!!p.revisar} />}
             <AccionesInscripcion id={p.id} aprobada={p.status === "approved"} reciboWa={reciboWa(p)} reciboUrl={`/recibo/${p.id}`} total={p.total_gs} />
           </div>
         )}
@@ -283,7 +297,23 @@ async function Contenido() {
       {resto.length > 0 && (
         <div className="mt-8">
           <TituloBloque>Ya revisadas</TituloBloque>
-          {resto.map(fila)}
+          <div className="mb-4">
+            <Chips
+              items={[
+                { label: "Todas", href: "/panel/inscripciones", activo: ver === "todas", cuenta: resto.length },
+                { label: "Pagaron todo", href: "/panel/inscripciones?ver=completas", activo: ver === "completas", cuenta: resto.filter((p) => estadoPago(p) === "completa").length },
+                { label: "Pagaron seña", href: "/panel/inscripciones?ver=sena", activo: ver === "sena", cuenta: resto.filter((p) => estadoPago(p) === "sena").length },
+                { label: "A revisar", href: "/panel/inscripciones?ver=revisar", activo: ver === "revisar", cuenta: resto.filter((p) => p.revisar).length },
+                { label: "Rechazadas", href: "/panel/inscripciones?ver=rechazadas", activo: ver === "rechazadas", cuenta: resto.filter((p) => p.status === "rejected").length },
+              ]}
+            />
+          </div>
+          {(() => {
+            const lista = resto.filter((p) =>
+              ver === "completas" ? estadoPago(p) === "completa" : ver === "sena" ? estadoPago(p) === "sena" : ver === "revisar" ? p.revisar : ver === "rechazadas" ? p.status === "rejected" : true,
+            );
+            return lista.length ? lista.map(fila) : <Vacio>No hay inscripciones en este filtro.</Vacio>;
+          })()}
         </div>
       )}
     </>

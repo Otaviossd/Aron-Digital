@@ -9,6 +9,7 @@ import {
   generarCobrosRapido,
   moverAlumnoGrupo,
   moverGrupoCompleto,
+  marcarRevisarInscripcion,
   registrarPagoRapido,
 } from "@/app/panel/acciones";
 import { accionEnCurso, avisar } from "./Navegacion";
@@ -318,5 +319,25 @@ export function MoverGrupo({ origenId, cuenta, grupos }: { origenId: string; cue
         Cancelar
       </button>
     </span>
+  );
+}
+
+// "Revisar": para comprobantes que no se entienden. Queda marcada hasta que confirmes con el alumno.
+export function BotonRevisar({ id, revisar }: { id: string; revisar: boolean }) {
+  const [on, setOn] = useState(revisar);
+  const { ocupado, correr } = useAccion();
+  return (
+    <button
+      type="button"
+      disabled={ocupado}
+      onClick={() => {
+        const nuevo = !on;
+        setOn(nuevo);
+        correr(() => marcarRevisarInscripcion(id, nuevo), () => setOn(!nuevo));
+      }}
+      className={on ? `${claseAccionOk} disabled:opacity-60` : `${claseAccionGris} disabled:opacity-60`}
+    >
+      {on ? "✓ Ya lo revisé" : "Marcar para revisar"}
+    </button>
   );
 }
