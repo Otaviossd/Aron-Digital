@@ -474,3 +474,18 @@ export async function marcarRevisarInscripcion(id: string, revisar: boolean): Pr
   refrescar();
   return { ok: true, mensaje: revisar ? "Marcada para revisar." : "Listo, ya está revisada." };
 }
+
+// Borra para siempre una inscripción RECHAZADA (y su comprobante). Las aprobadas o pendientes no se pueden borrar desde acá.
+export async function borrarInscripcionRechazada(id: string): Promise<Resultado> {
+  await exigirEquipo();
+  const admin = createAdminClient();
+  const { data: fila, error: e1 } = await admin.from("inscripciones_academia").select("status, comprobante_path").eq("id", id).maybeSingle();
+  if (e1) return { ok: false, mensaje: e1.message };
+  if (!fila) return { ok: true, mensaje: "Ya estaba borrada." };
+  if (fila.status !== "rejected") return { ok: false, mensaje: "Solo se pueden borrar inscripciones rechazadas." };
+  const { error } = await admin.from("inscripciones_academia").delete().eq("id", id).eq("status", "rejected");
+  if (error) return { ok: false, mensaje: `No se pudo borrar: ${error.message}` };
+  if (fila.comprobante_path) await admin.storage.from("comprobantes").remove([fila.comprobante_path]);
+  refrescar();
+  return { ok: true, mensaje: "Inscripción borrada." };
+}

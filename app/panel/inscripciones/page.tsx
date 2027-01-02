@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AccionesInscripcion from "@/components/panel/AccionesInscripcion";
 import ActualizarSolo from "@/components/panel/ActualizarSolo";
-import { BotonRevisar, EditarPagado } from "@/components/panel/AccionesAcademia";
+import { BotonBorrarRechazada, BotonRevisar, EditarPagado } from "@/components/panel/AccionesAcademia";
 import { IconoWhatsapp } from "@/components/panel/Icono";
 import { Chips, Estado, Tarjeta, TituloBloque, Vacio } from "@/components/panel/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -162,7 +162,10 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
           </div>
         </div>
         {p.status === "rejected" ? (
-          <Estado tono="rojo">Rechazada</Estado>
+          <div className="flex flex-col items-start gap-3 sm:items-end">
+            <Estado tono="rojo">Rechazada</Estado>
+            <BotonBorrarRechazada id={p.id} />
+          </div>
         ) : (
           <div className="flex flex-col items-start gap-3 sm:items-end">
             {(() => {

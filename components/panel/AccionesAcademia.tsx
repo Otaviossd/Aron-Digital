@@ -10,6 +10,7 @@ import {
   moverAlumnoGrupo,
   moverGrupoCompleto,
   marcarRevisarInscripcion,
+  borrarInscripcionRechazada,
   registrarPagoRapido,
 } from "@/app/panel/acciones";
 import { accionEnCurso, avisar } from "./Navegacion";
@@ -339,5 +340,37 @@ export function BotonRevisar({ id, revisar }: { id: string; revisar: boolean }) 
     >
       {on ? "✓ Ya lo revisé" : "Marcar para revisar"}
     </button>
+  );
+}
+
+// Borrar una inscripción rechazada: primer toque pide confirmación, el segundo la borra.
+export function BotonBorrarRechazada({ id }: { id: string }) {
+  const [confirmar, setConfirmar] = useState(false);
+  const [oculta, setOculta] = useState(false);
+  const { ocupado, correr } = useAccion();
+  if (oculta) return null;
+  if (!confirmar)
+    return (
+      <button type="button" onClick={() => setConfirmar(true)} className={`${claseAccionGris} text-red-600`}>
+        Borrar
+      </button>
+    );
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        disabled={ocupado}
+        onClick={() => {
+          setOculta(true);
+          correr(() => borrarInscripcionRechazada(id), () => setOculta(false));
+        }}
+        className="inline-flex h-9 items-center rounded-full bg-red-600 px-3 text-[12.5px] font-semibold text-white active:scale-95 disabled:opacity-60 sm:h-8"
+      >
+        Sí, borrar para siempre
+      </button>
+      <button type="button" onClick={() => setConfirmar(false)} className={claseAccionGris}>
+        Cancelar
+      </button>
+    </span>
   );
 }
