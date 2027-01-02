@@ -187,7 +187,7 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
                 </>
               );
             })()}
-            {p.status === "approved" && <BotonRevisar key={`${p.id}-${!!p.revisar}`} id={p.id} revisar={!!p.revisar} />}
+            {p.status === "approved" && p.revisar && <BotonRevisar key={`${p.id}-${!!p.revisar}`} id={p.id} revisar={!!p.revisar} />}
             <AccionesInscripcion id={p.id} aprobada={p.status === "approved"} reciboWa={reciboWa(p)} reciboUrl={`/recibo/${p.id}`} total={p.total_gs} />
           </div>
         )}
@@ -303,7 +303,9 @@ async function Contenido({ searchParams }: { searchParams: Promise<{ ver?: strin
                 { label: "Todas", href: "/panel/inscripciones", activo: ver === "todas", cuenta: resto.length },
                 { label: "Pagaron todo", href: "/panel/inscripciones?ver=completas", activo: ver === "completas", cuenta: resto.filter((p) => estadoPago(p) === "completa").length },
                 { label: "Pagaron seña", href: "/panel/inscripciones?ver=sena", activo: ver === "sena", cuenta: resto.filter((p) => estadoPago(p) === "sena").length },
-                { label: "A revisar", href: "/panel/inscripciones?ver=revisar", activo: ver === "revisar", cuenta: resto.filter((p) => p.revisar).length },
+                ...(resto.some((p) => p.revisar) || ver === "revisar"
+                  ? [{ label: "A revisar", href: "/panel/inscripciones?ver=revisar", activo: ver === "revisar", cuenta: resto.filter((p) => p.revisar).length }]
+                  : []),
                 { label: "Rechazadas", href: "/panel/inscripciones?ver=rechazadas", activo: ver === "rechazadas", cuenta: resto.filter((p) => p.status === "rejected").length },
               ]}
             />
