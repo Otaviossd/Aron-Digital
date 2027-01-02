@@ -29,11 +29,16 @@ export const primerNombre = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 
 // Link de WhatsApp con mensaje listo. null si el número no tiene dígitos suficientes.
 export function waLink(phone: string | null | undefined, texto?: string) {
-  let digitos = (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
-  if (digitos.length < 8) return null;
-  // Número local paraguayo (0983 911 672 o 983 911 672): falta el código de país, si no WhatsApp lo toma como "usuario".
-  if (digitos.startsWith("0")) digitos = `595${digitos.slice(1)}`;
-  else if (digitos.length === 9 && digitos.startsWith("9")) digitos = `595${digitos}`;
+  let d = (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
+  if (d.length < 8) return null;
+  // Números guardados sin código de país: se deduce por el largo y el formato.
+  if (d.startsWith("54") && !d.startsWith("549") && d.length === 12) d = `549${d.slice(2)}`; // Argentina sin el 9 del celular
+  else if (d.startsWith("0") && d.length === 10) d = `595${d.slice(1)}`; // Paraguay: 0983 911 672
+  else if (d.startsWith("0") && d.length === 11) d = `549${d.slice(1)}`; // Argentina: 011 2581 9476
+  else if (d.length === 9 && d.startsWith("9")) d = `595${d}`; // Paraguay sin el 0
+  else if (d.length === 10 && !d.startsWith("0")) d = `549${d}`; // Argentina: 11 2581 9476
+  else if (d.length === 11 && d[2] === "9") d = `55${d}`; // Brasil: 45 9 9999 9999
+  const digitos = d;
   return `https://wa.me/${digitos}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;
 }
 
