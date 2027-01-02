@@ -29,8 +29,11 @@ export const primerNombre = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 
 // Link de WhatsApp con mensaje listo. null si el número no tiene dígitos suficientes.
 export function waLink(phone: string | null | undefined, texto?: string) {
-  const digitos = (phone ?? "").replace(/\D/g, "");
+  let digitos = (phone ?? "").replace(/\D/g, "").replace(/^00/, "");
   if (digitos.length < 8) return null;
+  // Número local paraguayo (0983 911 672 o 983 911 672): falta el código de país, si no WhatsApp lo toma como "usuario".
+  if (digitos.startsWith("0")) digitos = `595${digitos.slice(1)}`;
+  else if (digitos.length === 9 && digitos.startsWith("9")) digitos = `595${digitos}`;
   return `https://wa.me/${digitos}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;
 }
 
